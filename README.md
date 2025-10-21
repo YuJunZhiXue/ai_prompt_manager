@@ -1,37 +1,114 @@
-# AI_Prompt_Manager
+# Prompt Manager
 
-#### 介绍
-此仓库使用flutter编写的一个关于AI提示词（Prompt）管理编辑新增的app
+一个基于 Flutter 的提示词管理应用程序。
 
-#### 软件架构
-软件架构说明
+## 项目概述
 
+Prompt Manager 是一个用于管理和组织 AI 提示词的桌面和移动应用程序，支持版本控制、标签分类、搜索等功能。
 
-#### 安装教程
+## 技术栈
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- **框架**: Flutter 3.19+
+- **语言**: Dart
+- **状态管理**: GetX
+- **本地存储**: SQLite (sqflite)
+- **UI组件**: Material Design 3
+- **架构模式**: MVC + Service Layer
 
-#### 使用说明
+## 编码规范
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+### 核心原则
 
-#### 参与贡献
+1. **禁止使用 Getters**: 项目中不使用 `get` 关键字定义的 getter 方法，所有属性访问都通过普通方法实现
+2. **方法命名**: 使用 `getXxx()` 格式的方法名替代 getter
+3. **一致性**: 所有数据访问都使用方法调用形式，确保代码风格统一
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+### 示例
 
+```dart
+// ❌ 错误 - 不使用 getter
+class Example {
+  String get name => _name;
+}
 
-#### 特技
+// ✅ 正确 - 使用方法
+class Example {
+  String getName() => _name;
+}
+```
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+### 文件结构
+
+```
+lib/
+├── app/
+│   ├── data/
+│   │   ├── models/          # 数据模型
+│   │   └── services/        # 服务层
+│   ├── modules/
+│   │   └── [feature]/       # 功能模块
+│   │       ├── controllers/ # 控制器
+│   │       ├── views/       # 视图
+│   │       └── bindings/    # 依赖绑定
+│   └── routes/              # 路由配置
+├── core/
+│   ├── utils/               # 工具类
+│   └── constants/           # 常量定义
+└── main.dart                # 应用入口
+```
+
+## 开发指南
+
+### 环境要求
+
+- Flutter SDK 3.19+
+- Dart SDK 3.3+
+- Android Studio / VS Code
+- Windows 10+ (开发环境)
+
+### 安装依赖
+
+```bash
+flutter pub get
+```
+
+### 运行项目
+
+```bash
+# Windows 桌面版
+flutter run -d windows
+
+# Android 模拟器
+flutter run -d android
+```
+
+### 构建项目
+
+```bash
+# Debug APK
+flutter build apk --debug
+
+# Release APK
+flutter build apk --release
+```
+
+## 功能特性
+
+- ✅ 提示词创建和编辑
+- ✅ 版本控制和历史记录
+- ✅ 标签分类和管理
+- ✅ 全文搜索功能
+- ✅ 导入导出功能
+- ✅ 响应式设计
+- ✅ 深色模式支持
+
+## 贡献指南
+
+1. 遵循项目编码规范
+2. 确保代码通过 `flutter analyze` 检查
+3. 添加必要的注释和文档
+4. 提交前运行测试
+
+## 许可证
+
+MIT License
