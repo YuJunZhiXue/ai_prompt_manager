@@ -3,6 +3,7 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  app_links
   pasteboard
   permission_handler_windows
   screen_retriever

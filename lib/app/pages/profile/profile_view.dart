@@ -1,283 +1,446 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'dart:io';
 import 'profile_logic.dart';
 
-/// 我的页面视图 - Profile Page View
-/// 
-/// 显示用户信息、设置选项和应用功能
-/// Displays user information, settings options, and app features
-class ProfileView extends GetView<ProfileLogic> {
+/// 用户资料页面视图
+class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // GetBuilder作为最外层包裹Widget - GetBuilder as the outermost wrapper widget
-    // 每个View中只能有一个GetBuilder - Only one GetBuilder per View
     return GetBuilder<ProfileLogic>(
       init: ProfileLogic(),
-      builder: (controller) {
-        final state = controller.state;
-        
+      builder: (logic) {
         return Scaffold(
+          backgroundColor: Colors.grey[50],
           appBar: AppBar(
-            title: const Text(
-              '我的',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
+            title: const Text('个人资料'),
             backgroundColor: Colors.white,
             foregroundColor: Colors.black87,
             elevation: 0,
-            automaticallyImplyLeading: false, // 隐藏返回按钮
+            actions: [
+              if (!logic.state.isEditing)
+                IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: logic.toggleEditMode,
+                ),
+              if (logic.state.isEditing) ...[
+                TextButton(
+                  onPressed: logic.toggleEditMode,
+                  child: const Text('取消'),
+                ),
+                TextButton(
+                  onPressed: logic.state.isLoading ? null : logic.saveProfile,
+                  child: const Text('保存'),
+                ),
+              ],
+            ],
           ),
-          body: state.isLoading
+          body: logic.state.isLoading && logic.state.profile == null
               ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    // 用户信息卡片 - User Info Card
-                    _buildUserInfoCard(state),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // 编辑器设置 - Editor Settings
-                    _buildSectionHeader('编辑器设置'),
-                    _buildSettingTile(
-                      icon: Icons.text_format,
-                      title: '默认格式',
-                      subtitle: _getFormatDisplayName(state.defaultFormat),
-                      onTap: () => controller.showFormatDialog(),
+              : RefreshIndicator(
+                  onRefresh: logic.refreshData,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _buildProfileHeader(logic),
+                        const SizedBox(height: 24),
+                        _buildStatsSection(logic),
+                        const SizedBox(height: 24),
+                        _buildProfileForm(logic),
+                        const SizedBox(height: 32),
+                        _buildActionButtons(logic),
+                      ],
                     ),
-                    _buildSettingTile(
-                      icon: Icons.auto_awesome,
-                      title: '自动保存',
-                      subtitle: state.autoSave ? '已开启' : '已关闭',
-                      trailing: Switch(
-                        value: state.autoSave,
-                        onChanged: controller.toggleAutoSave,
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // 存储设置 - Storage Settings
-                    _buildSectionHeader('存储设置'),
-                    _buildSettingTile(
-                      icon: Icons.storage,
-                      title: '存储位置',
-                      subtitle: _getShortPath(state.storagePath),
-                      onTap: () => controller.showStorageDialog(),
-                    ),
-                    _buildSettingTile(
-                      icon: Icons.folder_open,
-                      title: '自定义存储路径',
-                      subtitle: state.customStoragePath.isEmpty ? '使用默认路径' : _getShortPath(state.customStoragePath),
-                      onTap: () => controller.showCustomStorageDialog(),
-                    ),
-                    _buildSettingTile(
-                      icon: Icons.backup,
-                      title: '自动备份',
-                      subtitle: state.autoBackup ? '已开启' : '已关闭',
-                      trailing: Switch(
-                        value: state.autoBackup,
-                        onChanged: controller.toggleAutoBackup,
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // 通用设置 - General Settings (注释掉深色模式和国际化)
-                    // _buildSectionHeader('通用设置'),
-                    // _buildSettingTile(
-                    //   icon: Icons.language,
-                    //   title: '语言',
-                    //   subtitle: state.language == 'zh-CN' ? '中文' : 'English',
-                    //   onTap: () => controller.showLanguageDialog(),
-                    // ),
-                    // _buildSettingTile(
-                    //   icon: Icons.dark_mode,
-                    //   title: '深色模式',
-                    //   subtitle: state.isDarkMode ? '已开启' : '已关闭',
-                    //   trailing: Switch(
-                    //     value: state.isDarkMode,
-                    //     onChanged: controller.toggleDarkMode,
-                    //   ),
-                    // ),
-                    
-                    // 账户设置 - Account Settings
-                    _buildSectionHeader('账户'),
-                    _buildSettingTile(
-                      icon: Icons.login,
-                      title: '登录',
-                      subtitle: '登录以同步数据',
-                      onTap: () => controller.navigateToLogin(),
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // 关于 - About
-                    _buildSectionHeader('关于'),
-                    _buildSettingTile(
-                      icon: Icons.info,
-                      title: '版本信息',
-                      subtitle: 'v${state.appVersion}',
-                      onTap: () => controller.showAboutDialog(),
-                    ),
-                    _buildSettingTile(
-                      icon: Icons.help,
-                      title: '帮助与支持',
-                      subtitle: '使用指南和常见问题',
-                      onTap: () => controller.showHelpDialog(),
-                    ),
-                  ],
+                  ),
                 ),
         );
       },
     );
   }
 
-  /// 构建用户信息卡片 - Build User Info Card
-  /// Displays user avatar, name, and basic information
-  /// 显示用户头像、姓名和基本信息
-  Widget _buildUserInfoCard(state) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            // 用户头像 - User Avatar
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: Colors.blue.shade100,
-              child: state.avatarPath.isNotEmpty
-                  ? ClipOval(
-                      child: Image.asset(
-                        state.avatarPath,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.cover,
+  /// 构建资料头部
+  Widget _buildProfileHeader(ProfileLogic logic) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // 头像
+          GestureDetector(
+            onTap: logic.state.isEditing ? logic.pickImage : null,
+            child: Stack(
+              children: [
+                CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.blue[100],
+                  backgroundImage: logic.state.profile?.avatarUrl != null
+                      ? NetworkImage(logic.state.profile?.avatarUrl ?? '')
+                      : null,
+                  child: logic.state.profile?.avatarUrl == null
+                      ? Text(
+                          logic.state.profile?.fullName?.isNotEmpty == true
+                              ? (logic.state.profile?.fullName?[0].toUpperCase() ?? 'U')
+                              : logic.state.profile?.username?.isNotEmpty == true
+                                  ? (logic.state.profile?.username?[0].toUpperCase() ?? 'U')
+                                  : 'U',
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue[700],
+                          ),
+                        )
+                      : null,
+                ),
+                if (logic.state.isEditing)
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.blue[600],
+                        shape: BoxShape.circle,
                       ),
-                    )
-                  : Icon(
-                      Icons.person,
-                      size: 30,
-                      color: Colors.blue.shade600,
+                      child: const Icon(
+                        Icons.camera_alt,
+                        color: Colors.white,
+                        size: 16,
+                      ),
                     ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 16),
-            
-            // 用户信息 - User Info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    state.nickname,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    state.isLoggedIn ? state.email : '未登录',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
+          ),
+          const SizedBox(height: 16),
+          
+          // 用户名和全名
+          Text(
+            logic.state.profile?.fullName ?? 
+            logic.state.profile?.username ?? 
+            '未设置姓名',
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (logic.state.profile?.username != null && 
+              logic.state.profile?.fullName != null &&
+              logic.state.profile?.username != logic.state.profile?.fullName)
+            Text(
+              '@${logic.state.profile?.username ?? ''}',
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey[600],
               ),
             ),
-            
-            // 编辑按钮 - Edit Button
-            IconButton(
-              onPressed: () {
-                // 未来功能：编辑用户信息
-                Get.snackbar(
-                  '提示',
-                  '此功能暂未开放',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              },
-              icon: const Icon(Icons.edit),
+          
+          // 邮箱
+          const SizedBox(height: 8),
+          Text(
+            logic.state.profile?.email ?? '',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
+          ),
+          
+          // 个人简介
+          if (logic.state.profile?.bio?.isNotEmpty == true) ...[
+            const SizedBox(height: 12),
+            Text(
+              logic.state.profile?.bio ?? '',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[700],
+              ),
             ),
           ],
-        ),
+          
+          // 位置和网站
+          if ((logic.state.profile?.location?.isNotEmpty == true) ||
+              (logic.state.profile?.websiteUrl?.isNotEmpty == true)) ...[
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (logic.state.profile?.location?.isNotEmpty == true) ...[
+                  Icon(Icons.location_on, size: 16, color: Colors.grey[600]),
+                  const SizedBox(width: 4),
+                  Text(
+                    logic.state.profile?.location ?? '',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
+                if ((logic.state.profile?.location?.isNotEmpty == true) &&
+                    (logic.state.profile?.websiteUrl?.isNotEmpty == true))
+                  const SizedBox(width: 16),
+                if (logic.state.profile?.websiteUrl?.isNotEmpty == true) ...[
+                  Icon(Icons.link, size: 16, color: Colors.grey[600]),
+                  const SizedBox(width: 4),
+                  Text(
+                    logic.state.profile?.websiteUrl ?? '',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
 
-  /// 构建分组标题 - Build Section Header
-  /// Creates a styled section header for grouping settings
-  /// 为设置分组创建样式化的分组标题
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: Colors.blue,
-        ),
+  /// 构建统计数据部分
+  Widget _buildStatsSection(ProfileLogic logic) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildStatItem('提示词', logic.state.totalPrompts, Icons.auto_awesome),
+          _buildStatItem('点赞', logic.state.totalLikes, Icons.favorite),
+          _buildStatItem('浏览', logic.state.totalViews, Icons.visibility),
+          _buildStatItem('收藏', logic.state.totalFavorites, Icons.bookmark),
+        ],
       ),
     );
   }
 
-  /// 构建设置项 - Build Setting Tile
-  /// Creates a setting item with icon, title, subtitle, and optional trailing widget
-  /// 创建带有图标、标题、副标题和可选尾部组件的设置项
-  Widget _buildSettingTile({
+  /// 构建统计项
+  Widget _buildStatItem(String label, int count, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.blue[600], size: 24),
+        const SizedBox(height: 8),
+        Text(
+          count.toString(),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 构建资料表单
+  Widget _buildProfileForm(ProfileLogic logic) {
+    if (!logic.state.isEditing) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '编辑资料',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
+          
+          // 错误信息显示
+          if (logic.state.errorMessage.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Colors.red[50],
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red[200]!),
+              ),
+              child: Text(
+                logic.state.errorMessage,
+                style: TextStyle(
+                  color: Colors.red[700],
+                  fontSize: 14,
+                ),
+              ),
+            ),
+
+          _buildTextField(
+            controller: logic.state.usernameController,
+            label: '用户名',
+            hint: '请输入用户名',
+            icon: Icons.person_outline,
+          ),
+          const SizedBox(height: 16),
+          
+          _buildTextField(
+            controller: logic.state.fullNameController,
+            label: '姓名',
+            hint: '请输入姓名',
+            icon: Icons.badge_outlined,
+          ),
+          const SizedBox(height: 16),
+          
+          _buildTextField(
+            controller: logic.state.bioController,
+            label: '个人简介',
+            hint: '介绍一下自己',
+            icon: Icons.description_outlined,
+            maxLines: 3,
+          ),
+          const SizedBox(height: 16),
+          
+          _buildTextField(
+            controller: logic.state.websiteController,
+            label: '网站',
+            hint: '个人网站或博客地址',
+            icon: Icons.link,
+          ),
+          const SizedBox(height: 16),
+          
+          _buildTextField(
+            controller: logic.state.locationController,
+            label: '位置',
+            hint: '所在城市或地区',
+            icon: Icons.location_on_outlined,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构建输入框
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
     required IconData icon,
-    required String title,
-    required String subtitle,
-    Widget? trailing,
-    VoidCallback? onTap,
+    int maxLines = 1,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(icon, color: Colors.blue),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w500),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[700],
+          ),
         ),
-        subtitle: Text(subtitle),
-        trailing: trailing ?? const Icon(Icons.chevron_right),
-        onTap: onTap,
-      ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon, color: Colors.grey[500]),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.blue[600]!),
+            ),
+            filled: true,
+            fillColor: Colors.grey[50],
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  /// 获取格式显示名称 - Get Format Display Name
-  /// Returns user-friendly format names
-  /// 返回用户友好的格式名称
-  String _getFormatDisplayName(String format) {
-    switch (format) {
-      case 'md':
-        return 'Markdown';
-      case 'txt':
-        return '文本文件';
-      case 'doc':
-        return 'Word文档';
-      default:
-        return format.toUpperCase();
-    }
-  }
-
-  /// 获取短路径 - Get Short Path
-  /// Returns a shortened version of the storage path for display
-  /// 返回用于显示的存储路径的缩短版本
-  String _getShortPath(String path) {
-    if (path.isEmpty) return '未设置';
-    
-    // 如果路径太长，只显示最后两个目录
-    final parts = path.split(Platform.isWindows ? '\\' : '/');
-    if (parts.length > 2) {
-      return '.../${parts[parts.length - 2]}/${parts[parts.length - 1]}';
-    }
-    return path;
+  /// 构建操作按钮
+  Widget _buildActionButtons(ProfileLogic logic) {
+    return Column(
+      children: [
+        // 退出登录按钮
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: logic.state.isLoading ? null : logic.signOut,
+            icon: const Icon(Icons.logout),
+            label: const Text('退出登录'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.grey[700],
+              side: BorderSide(color: Colors.grey[300]!),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        
+        // 删除账户按钮
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: logic.state.isLoading ? null : logic.deleteAccount,
+            icon: const Icon(Icons.delete_forever),
+            label: const Text('删除账户'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red[600],
+              side: BorderSide(color: Colors.red[300]!),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

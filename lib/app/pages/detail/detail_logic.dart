@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'detail_state.dart';
 import '../../data/models/prompt_model.dart';
 import '../../data/services/storage_service.dart';
+import '../../data/services/prompt_service.dart';
+import '../../data/services/auth_service.dart';
 
 /// 详情页面逻辑控制器 - Detail Page Logic Controller
 /// 处理详情页面的业务逻辑，包括数据加载、操作处理、状态管理等
@@ -46,7 +48,8 @@ class DetailLogic extends GetxController {
       state.error.value = '';
 
       // 从存储服务加载 Prompt - Load Prompt from Storage Service
-      final prompt = await StorageService.to.loadPrompt(promptId);
+      final storageService = Get.find<StorageService>();
+      final prompt = await storageService.loadPrompt(promptId);
       
       if (prompt != null) {
         state.prompt.value = prompt;
@@ -86,7 +89,8 @@ class DetailLogic extends GetxController {
   /// 加载版本历史 - Load Version History
   Future<void> _loadVersionHistory(String promptId) async {
     try {
-      final versionData = await StorageService.to.getVersionHistory(promptId);
+      final storageService = Get.find<StorageService>();
+      final versionData = await storageService.getVersionHistory(promptId);
       final versions = versionData.map((v) => v['version']?.toString() ?? '').toList();
       state.versions.assignAll(versions);
     } catch (e) {
@@ -98,7 +102,8 @@ class DetailLogic extends GetxController {
   Future<void> _incrementUsageCount(PromptModel prompt) async {
     try {
       final updatedPrompt = prompt.incrementUsage();
-      await StorageService.to.savePrompt(updatedPrompt);
+      final storageService = Get.find<StorageService>();
+      await storageService.savePrompt(updatedPrompt);
       state.prompt.value = updatedPrompt;
     } catch (e) {
       // print('更新使用次数失败 - Failed to update usage count: $e');
@@ -112,7 +117,8 @@ class DetailLogic extends GetxController {
       if (currentPrompt == null) return;
 
       final updatedPrompt = currentPrompt.toggleFavorite();
-      await StorageService.to.savePrompt(updatedPrompt);
+      final storageService = Get.find<StorageService>();
+      await storageService.savePrompt(updatedPrompt);
       state.prompt.value = updatedPrompt;
 
       Get.snackbar(
@@ -150,8 +156,8 @@ ${prompt.description.isNotEmpty ? '${prompt.description}\n\n' : ''}${prompt.cont
 ---
 分类: ${prompt.category}
 标签: ${prompt.tags.join(', ')}
-格式: ${prompt.getFormat().toUpperCase()}
-版本: ${prompt.version}
+格式:'格式: ${prompt.getFormat().toUpperCase()}
+版本: ${prompt.versionNumber}
 ''';
 
       // 复制到剪贴板 - Copy to Clipboard
@@ -407,7 +413,7 @@ ${prompt.description.isNotEmpty ? '${prompt.description}\n\n' : ''}${prompt.cont
     final prompt = state.prompt.value;
     if (prompt == null) return;
 
-    Get.toNamed('/edit', parameters: {'id': prompt.id});
+    Get.toNamed('/edit', arguments: {'promptId': prompt.id});
   }
 
   /// 复制 Prompt - Duplicate Prompt
@@ -425,16 +431,18 @@ ${prompt.description.isNotEmpty ? '${prompt.description}\n\n' : ''}${prompt.cont
         category: prompt.category,
         description: prompt.description,
         createdAt: DateTime.now(),
-        lastModified: DateTime.now(),
-        version: 1,
+        updatedAt: DateTime.now(),
+        versionNumber: 1,
         filePath: prompt.filePath,
         fileFormat: prompt.fileFormat,
         metadata: prompt.metadata,
         usageCount: 0,
         templateVariables: prompt.templateVariables,
+        userId: prompt.userId,
       );
 
-      await StorageService.to.savePrompt(duplicatedPrompt);
+      final storageService = Get.find<StorageService>();
+      await storageService.savePrompt(duplicatedPrompt);
       
       Get.snackbar(
         '已复制',
@@ -502,7 +510,8 @@ ${prompt.description.isNotEmpty ? '${prompt.description}\n\n' : ''}${prompt.cont
 
       Get.back(); // 关闭对话框
 
-      final filePath = await StorageService.to.exportPrompt(prompt, format);
+      final storageService = Get.find<StorageService>();
+      final filePath = await storageService.exportPrompt(prompt, format);
       
       if (filePath != null) {
         Get.snackbar(
@@ -574,7 +583,8 @@ ${prompt.description.isNotEmpty ? '${prompt.description}\n\n' : ''}${prompt.cont
     try {
       Get.back(); // 关闭确认对话框
 
-      final success = await StorageService.to.deletePrompt(promptId);
+      final storageService = Get.find<StorageService>();
+      final success = await storageService.deletePrompt(promptId);
       
       if (success) {
         Get.back(); // 返回上一页

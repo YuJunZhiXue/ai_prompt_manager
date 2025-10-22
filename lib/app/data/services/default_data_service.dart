@@ -1,9 +1,10 @@
+import 'package:get/get.dart';
 import '../models/prompt_model.dart';
 
 /// 默认数据服务 - Default Data Service
 /// 提供应用程序的默认Prompt数据，用于演示和初始化
 /// Provides default prompt data for application demonstration and initialization
-class DefaultDataService {
+class DefaultDataService extends GetxService {
   /// 获取默认Prompt列表 - Get default prompt list
   /// Returns a list of sample prompts for demonstration purposes
   /// 返回用于演示的示例Prompt列表
@@ -14,6 +15,7 @@ class DefaultDataService {
       // 1. 代码生成类Prompt - Code Generation Prompt
       PromptModel(
         id: 'default_001',
+        userId: '',
         title: '代码生成助手',
         description: '帮助生成高质量的代码，支持多种编程语言',
         content: '''请帮我生成一个{{language}}的{{function_type}}函数，要求：
@@ -40,8 +42,8 @@ function {{function_name}}({{parameters}}) {
         category: '编程开发',
         tags: ['代码生成', '编程', '开发工具'],
         createdAt: now.subtract(const Duration(days: 7)),
-        lastModified: now.subtract(const Duration(days: 7)),
-        version: 1,
+        updatedAt: now.subtract(const Duration(days: 7)),
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': true},
@@ -52,6 +54,7 @@ function {{function_name}}({{parameters}}) {
       // 2. 文案写作类Prompt - Content Writing Prompt
       PromptModel(
         id: 'default_002',
+        userId: '',
         title: '营销文案生成器',
         description: '创建吸引人的营销文案和广告内容',
         content: '''请为我创建一个{{product_type}}的营销文案，要求：
@@ -76,8 +79,8 @@ function {{function_name}}({{parameters}}) {
         category: '营销推广',
         tags: ['文案写作', '营销', '广告'],
         createdAt: now.subtract(const Duration(days: 5)),
-        lastModified: now.subtract(const Duration(days: 5)),
-        version: 1,
+        updatedAt: now.subtract(const Duration(days: 5)),
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': false},
@@ -88,6 +91,7 @@ function {{function_name}}({{parameters}}) {
       // 3. 学习教育类Prompt - Educational Prompt
       PromptModel(
         id: 'default_003',
+        userId: '',
         title: '知识点解释器',
         description: '用简单易懂的方式解释复杂概念',
         content: '''请用通俗易懂的方式解释"{{concept}}"这个概念：
@@ -118,8 +122,8 @@ function {{function_name}}({{parameters}}) {
         category: '教育学习',
         tags: ['教育', '解释', '学习'],
         createdAt: now.subtract(const Duration(days: 3)),
-        lastModified: now.subtract(const Duration(days: 3)),
-        version: 1,
+        updatedAt: now.subtract(const Duration(days: 3)),
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': true},
@@ -130,6 +134,7 @@ function {{function_name}}({{parameters}}) {
       // 4. 数据分析类Prompt - Data Analysis Prompt
       PromptModel(
         id: 'default_004',
+        userId: '',
         title: '数据分析报告生成器',
         description: '基于数据生成专业的分析报告',
         content: '''请基于以下数据生成一份专业的分析报告：
@@ -172,8 +177,8 @@ function {{function_name}}({{parameters}}) {
         category: '数据分析',
         tags: ['数据分析', '报告', '商业智能'],
         createdAt: now.subtract(const Duration(days: 2)),
-        lastModified: now.subtract(const Duration(days: 2)),
-        version: 1,
+        updatedAt: now.subtract(const Duration(days: 2)),
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': false},
@@ -184,6 +189,7 @@ function {{function_name}}({{parameters}}) {
       // 5. 创意设计类Prompt - Creative Design Prompt
       PromptModel(
         id: 'default_005',
+        userId: '',
         title: 'UI/UX设计建议生成器',
         description: '为界面设计提供专业建议和创意方案',
         content: '''请为{{project_type}}项目提供UI/UX设计建议：
@@ -226,8 +232,8 @@ function {{function_name}}({{parameters}}) {
         category: '设计创意',
         tags: ['UI设计', 'UX设计', '用户体验'],
         createdAt: now.subtract(const Duration(days: 1)),
-        lastModified: now.subtract(const Duration(days: 1)),
-        version: 1,
+        updatedAt: now.subtract(const Duration(days: 1)),
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': true},
@@ -238,6 +244,7 @@ function {{function_name}}({{parameters}}) {
       // 6. 项目管理类Prompt - Project Management Prompt
       PromptModel(
         id: 'default_006',
+        userId: '',
         title: '项目计划制定助手',
         description: '帮助制定详细的项目计划和时间安排',
         content: '''请为"{{project_name}}"项目制定详细的项目计划：
@@ -286,8 +293,8 @@ function {{function_name}}({{parameters}}) {
         category: '项目管理',
         tags: ['项目管理', '计划制定', '团队协作'],
         createdAt: now,
-        lastModified: now,
-        version: 1,
+        updatedAt: now,
+        versionNumber: 1,
         filePath: '',
         fileFormat: 'md',
         metadata: {'isFavorite': false},

@@ -2,13 +2,14 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import 'package:get/get.dart';
 import '../models/prompt_model.dart';
 import '../models/version_model.dart';
 import '../models/tag_model.dart';
 
 /// 文件系统服务 - File System Service
 /// 负责所有文件操作，包括 Prompt 的增删改查、版本管理等
-class FileService {
+class FileService extends GetxService {
   static const String _promptsFolder = 'prompts';
   static const String _versionsFolder = 'versions';
   static const String _tagsFolder = 'tags';
@@ -154,16 +155,17 @@ class FileService {
     // 创建 Prompt 文件 - Create prompt file
     final prompt = PromptModel(
       id: promptId,
+      userId: '',
       title: title,
       content: content,
       tags: tags,
       category: category,
       description: description,
       createdAt: now,
-      lastModified: now,
+      updatedAt: now,
       fileFormat: fileFormat,
       metadata: metadata,
-      version: 1,
+      versionNumber: 1,
       filePath: '${promptDir.path}/content${_getFileExtension(fileFormat)}',
     );
     
@@ -232,7 +234,7 @@ class FileService {
     final version = VersionModel(
       id: versionId,
       promptId: prompt.id,
-      versionNumber: prompt.version,
+      versionNumber: prompt.versionNumber,
       title: prompt.title,
       content: prompt.content,
       tags: prompt.tags,
@@ -240,7 +242,7 @@ class FileService {
       description: prompt.description,
       createdAt: DateTime.now(),
       changeLog: changeLog,
-      filePath: '${versionDir.path}/v${prompt.version}${_getFileExtension(prompt.fileFormat)}',
+      filePath: '${versionDir.path}/v${prompt.versionNumber}${_getFileExtension(prompt.fileFormat)}',
     );
     
     // 写入版本文件 - Write version file
@@ -248,7 +250,7 @@ class FileService {
     await versionFile.writeAsString(version.content);
     
     // 写入版本元数据 - Write version metadata
-    final versionMetadataFile = File('${versionDir.path}/v${prompt.version}_metadata.json');
+    final versionMetadataFile = File('${versionDir.path}/v${prompt.versionNumber}_metadata.json');
     await versionMetadataFile.writeAsString(jsonEncode(version.toJson()));
     
     return version;
@@ -265,9 +267,9 @@ class FileService {
       'category': prompt.category,
       'tags': prompt.tags,
       'createdAt': prompt.createdAt.toIso8601String(),
-      'lastModified': prompt.lastModified.toIso8601String(),
+      'updatedAt': prompt.updatedAt.toIso8601String(),
       'fileFormat': prompt.fileFormat,
-      'version': prompt.version,
+      'versionNumber': prompt.versionNumber,
       'filePath': prompt.filePath,
     };
     
@@ -353,14 +355,15 @@ class FileService {
         // 创建新的 PromptModel 实例，包含内容 - Create new PromptModel instance with content
         return PromptModel(
           id: prompt.id,
+          userId: prompt.userId,
           title: prompt.title,
           content: content,
           tags: prompt.tags,
           category: prompt.category,
           description: prompt.description,
           createdAt: prompt.createdAt,
-          lastModified: prompt.lastModified,
-          version: prompt.version,
+          updatedAt: prompt.updatedAt,
+          versionNumber: prompt.versionNumber,
           filePath: prompt.filePath,
           fileFormat: prompt.fileFormat,
           metadata: prompt.metadata,
@@ -402,14 +405,15 @@ class FileService {
     // 创建新的 PromptModel 实例，替换 copyWith - Create new PromptModel instance instead of copyWith
     final updatedPrompt = PromptModel(
       id: existingPrompt.id,
+      userId: existingPrompt.userId,
       title: title ?? existingPrompt.title,
       content: content ?? existingPrompt.content,
       tags: tags ?? existingPrompt.tags,
       category: category ?? existingPrompt.category,
       description: description ?? existingPrompt.description,
       createdAt: existingPrompt.createdAt,
-      lastModified: DateTime.now(),
-      version: existingPrompt.version + 1,
+      updatedAt: DateTime.now(),
+      versionNumber: existingPrompt.versionNumber + 1,
       filePath: existingPrompt.filePath,
       fileFormat: fileFormat ?? existingPrompt.fileFormat,
       metadata: metadata ?? existingPrompt.metadata,

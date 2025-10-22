@@ -6,8 +6,11 @@ import '../../data/models/tag_model.dart';
 import '../../data/services/file_service.dart';
 import '../../data/services/search_service.dart';
 import '../../data/services/default_data_service.dart';
+import '../../data/services/prompt_service.dart';
+import '../../data/services/auth_service.dart';
 import '../../data/widgets/advanced_search_dialog.dart';
 import '../../core/enums/app_enums.dart';
+import '../../routes/app_pages.dart';
 
 /// 主页逻辑控制器 - Home Logic Controller
 /// 处理主页的所有业务逻辑
@@ -36,41 +39,48 @@ class HomeLogic extends GetxController {
   }
 
   /// 加载所有 Prompt - Load all prompts
-  /// Fetches all prompts from file service and updates the UI
-  /// 从文件服务获取所有Prompt并更新UI
+  /// Fetches all prompts from Supabase and updates the UI
+  /// 从Supabase获取所有Prompt并更新UI
   Future<void> loadPrompts() async {
     try {
       // 设置加载状态 - Set loading state
-      // Show loading indicator to user
-      // 向用户显示加载指示器
       state.isLoading = true;
-      update(); // GetX update method to refresh UI - GetX更新方法刷新UI
+      update();
 
-      // 调用文件服务API获取所有Prompt - Call file service API to get all prompts
-      // FileService.getAllPrompts() returns Future<List<PromptModel>>
-      // FileService.getAllPrompts()返回Future<List<PromptModel>>
-      List<PromptModel> loadedPrompts = await _fileService.getAllPrompts();
+      List<PromptModel> loadedPrompts = [];
+
+      // 检查用户是否已登录 - Check if user is logged in
+      if (AuthService.to.isLoggedIn()) {
+        // 已登录用户：获取用户的提示词和公开提示词 - Logged in user: get user's prompts and public prompts
+        final userId = AuthService.to.getCurrentUserId();
+        final userPrompts = await PromptService.to.getUserPrompts(userId: userId!);
+        final publicPrompts = await PromptService.to.getPublicPrompts(limit: 50);
+        
+        // 合并并去重 - Merge and deduplicate
+        final allPrompts = <String, PromptModel>{};
+        for (final prompt in userPrompts) {
+          allPrompts[prompt.id] = prompt;
+        }
+        for (final prompt in publicPrompts) {
+          allPrompts[prompt.id] = prompt;
+        }
+        loadedPrompts = allPrompts.values.toList();
+      } else {
+        // 未登录用户：仅获取公开提示词 - Not logged in: only get public prompts
+        loadedPrompts = await PromptService.to.getPublicPrompts(limit: 100);
+      }
 
       // 如果没有数据，加载默认数据 - Load default data if no data exists
-      // This provides sample prompts for new users or empty databases
-      // 为新用户或空数据库提供示例Prompt
       if (loadedPrompts.isEmpty) {
         loadedPrompts = DefaultDataService.getDefaultPrompts();
-        // 保存默认数据到文件系统 - Save default data to file system
-        for (final prompt in loadedPrompts) {
-          try {
-            await _fileService.createPrompt(
-              title: prompt.title,
-              content: prompt.content,
-              tags: prompt.tags,
-              category: prompt.category,
-              description: prompt.description,
-              fileFormat: prompt.fileFormat,
-              metadata: prompt.metadata,
-            );
-          } catch (e) {
-            // 忽略保存错误，继续处理其他数据 - Ignore save errors, continue with other data
-            print('保存默认Prompt失败: ${prompt.title} - $e');
+        // 如果用户已登录，保存默认数据到Supabase - If user is logged in, save default data to Supabase
+        if (AuthService.to.isLoggedIn()) {
+          for (final prompt in loadedPrompts) {
+            try {
+              await PromptService.to.createPrompt(prompt);
+            } catch (e) {
+              print('保存默认Prompt失败: ${prompt.title} - $e');
+            }
           }
         }
       }
@@ -79,20 +89,26 @@ class HomeLogic extends GetxController {
       state.prompts = loadedPrompts;
 
       // 应用筛选条件 - Apply filters
-      // This method filters and sorts the loaded prompts
-      // 此方法对加载的Prompt进行筛选和排序
       _applyFilters();
     } catch (e) {
       // 错误处理 - Error handling
-      // Show error message to user using GetX snackbar
-      // 使用GetX snackbar向用户显示错误消息
       Get.snackbar('错误', '加载 Prompt 失败: $e');
+      
+      // 如果Supabase加载失败，尝试从本地文件加载 - If Supabase fails, try loading from local files
+      try {
+        final localPrompts = await _fileService.getAllPrompts();
+        if (localPrompts.isNotEmpty) {
+          state.prompts = localPrompts;
+          _applyFilters();
+          Get.snackbar('提示', '已从本地缓存加载数据');
+        }
+      } catch (localError) {
+        print('本地加载也失败: $localError');
+      }
     } finally {
       // 清除加载状态 - Clear loading state
-      // Hide loading indicator regardless of success or failure
-      // 无论成功或失败都隐藏加载指示器
       state.isLoading = false;
-      update(); // Update UI to reflect state changes - 更新UI以反映状态变化
+      update();
     }
   }
 
@@ -278,12 +294,12 @@ class HomeLogic extends GetxController {
       case SortType.updatedDesc:
         // 按最后修改时间降序排序 - Sort by last modified time descending
         state.filteredPrompts
-            .sort((a, b) => b.lastModified.compareTo(a.lastModified));
+            .sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
         break;
       case SortType.updatedAsc:
         // 按最后修改时间升序排序 - Sort by last modified time ascending
         state.filteredPrompts
-            .sort((a, b) => a.lastModified.compareTo(b.lastModified));
+            .sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
         break;
       case SortType.sizeDesc:
         // 按内容长度降序排序 - Sort by content length descending
@@ -351,14 +367,15 @@ class HomeLogic extends GetxController {
       // 使用构造函数而不是copyWith以获得更好的兼容性
       final updatedPrompt = PromptModel(
         id: prompt.id,
+        userId: prompt.userId,
         title: prompt.title,
         content: prompt.content,
         tags: prompt.tags,
         category: prompt.category,
         description: prompt.description,
         createdAt: prompt.createdAt,
-        lastModified: DateTime.now(),
-        version: prompt.version,
+        updatedAt: DateTime.now(),
+        versionNumber: prompt.versionNumber,
         filePath: prompt.filePath,
         fileFormat: prompt.fileFormat,
         metadata: newMetadata,
@@ -404,14 +421,15 @@ class HomeLogic extends GetxController {
       // Generate unique ID using timestamp - 使用时间戳生成唯一ID
       final duplicatedPrompt = PromptModel(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
+        userId: originalPrompt.userId,
         title: '${originalPrompt.title} (副本)',
         content: originalPrompt.content,
         tags: originalPrompt.tags,
         category: originalPrompt.category,
         description: originalPrompt.description,
         createdAt: DateTime.now(),
-        lastModified: DateTime.now(),
-        version: 1,
+        updatedAt: DateTime.now(),
+        versionNumber: 1,
         filePath: originalPrompt.filePath,
         fileFormat: originalPrompt.fileFormat,
         metadata: originalPrompt.metadata,
@@ -540,7 +558,7 @@ class HomeLogic extends GetxController {
   /// 导航到Prompt创建页面
   void createNewPrompt() {
     // 使用GetX路由导航到编辑页面 - Use GetX routing to navigate to edit page
-    Get.toNamed('/edit');
+    Get.toNamed(Routes.edit);
   }
 
   /// 编辑Prompt - Edit prompt
@@ -548,7 +566,7 @@ class HomeLogic extends GetxController {
   /// 导航到Prompt编辑页面
   void editPrompt(String promptId) {
     // 使用GetX路由导航到编辑页面，传递Prompt ID - Navigate to edit page with prompt ID
-    Get.toNamed('/edit', arguments: {'promptId': promptId});
+    Get.toNamed(Routes.edit, arguments: {'promptId': promptId});
   }
 
   /// 查看Prompt详情 - View prompt details
@@ -556,7 +574,7 @@ class HomeLogic extends GetxController {
   /// 导航到Prompt详情页面
   void viewPromptDetail(String promptId) {
     // 使用GetX路由导航到详情页面 - Use GetX routing to navigate to detail page
-    Get.toNamed('/detail', arguments: {'promptId': promptId});
+    Get.toNamed(Routes.detail, arguments: {'promptId': promptId});
   }
 
   /// 刷新数据 - Refresh data

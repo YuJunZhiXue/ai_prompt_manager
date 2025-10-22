@@ -20,14 +20,14 @@ class VersionView extends StatelessWidget {
         children: [
           // 搜索栏和统计信息 - Search Bar and Statistics
           _buildSearchSection(logic, state),
-          
+
           // 版本列表 - Version List
           Expanded(
             child: _buildVersionList(logic, state),
           ),
         ],
       ),
-      
+
       // 浮动操作按钮 - Floating Action Button
       floatingActionButton: _buildFloatingActionButton(logic, state),
     );
@@ -56,7 +56,7 @@ class VersionView extends StatelessWidget {
           onPressed: logic.toggleSearch,
           tooltip: state.isSearchVisible ? '关闭搜索' : '搜索版本',
         ),
-        
+
         // 排序按钮 - Sort Button
         PopupMenuButton<String>(
           icon: Icon(Icons.sort, color: Colors.grey[700]),
@@ -105,7 +105,7 @@ class VersionView extends StatelessWidget {
             ),
           ],
         ),
-        
+
         // 更多操作 - More Actions
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: Colors.grey[700]),
@@ -190,7 +190,7 @@ class VersionView extends StatelessWidget {
               ),
             ],
           ),
-          
+
           // 搜索框 - Search Box
           if (state.isSearchVisible) ...[
             const SizedBox(height: 12),
@@ -230,7 +230,8 @@ class VersionView extends StatelessWidget {
   }
 
   /// 构建统计卡片 - Build Statistics Card
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+      String title, String value, IconData icon, Color color) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -253,6 +254,7 @@ class VersionView extends StatelessWidget {
                       fontSize: 11,
                       color: Colors.grey[600],
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     value,
@@ -261,6 +263,7 @@ class VersionView extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: color,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -273,24 +276,38 @@ class VersionView extends StatelessWidget {
 
   /// 构建版本列表 - Build Version List
   Widget _buildVersionList(VersionLogic logic, VersionState state) {
-    return Builder(
-      builder: (context) {
-        if (state.isLoading) {
-          return const Center(
-            child: CircularProgressIndicator(),
+    return Builder(builder: (context) {
+      if (state.isLoading) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      if (state.filteredVersions.isEmpty) {
+        return _buildEmptyState();
+      }
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: List.generate(
+                    state.filteredVersions.length,
+                    (index) {
+                      final version = state.filteredVersions[index];
+                      return _buildVersionItem(logic, state, version, index);
+                    },
+                  ),
+                ),
+              ),
+            ),
           );
-        }
-
-        if (state.filteredVersions.isEmpty) {
-          return _buildEmptyState();
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: state.filteredVersions.length,
-          itemBuilder: (context, index) {
-            final version = state.filteredVersions[index];
-          return _buildVersionItem(logic, state, version, index);
         },
       );
     });
@@ -412,18 +429,19 @@ class VersionView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  
+
                   // 选择框 - Selection Checkbox
                   Checkbox(
                     value: isSelected,
-                    onChanged: (value) => logic.toggleVersionSelection(version.id),
+                    onChanged: (value) =>
+                        logic.toggleVersionSelection(version.id),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 12),
-              
+
               // 版本信息 - Version Information
               Row(
                 children: [
@@ -437,6 +455,7 @@ class VersionView extends StatelessWidget {
                             fontSize: 14,
                             color: Colors.grey[600],
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -445,11 +464,12 @@ class VersionView extends StatelessWidget {
                             fontSize: 12,
                             color: Colors.grey[500],
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-                  
+
                   // 操作按钮 - Action Buttons
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -515,9 +535,11 @@ class VersionView extends StatelessWidget {
                               value: 'delete',
                               child: Row(
                                 children: [
-                                  Icon(Icons.delete, size: 16, color: Colors.red),
+                                  Icon(Icons.delete,
+                                      size: 16, color: Colors.red),
                                   SizedBox(width: 8),
-                                  Text('删除', style: TextStyle(color: Colors.red)),
+                                  Text('删除',
+                                      style: TextStyle(color: Colors.red)),
                                 ],
                               ),
                             ),
@@ -527,7 +549,7 @@ class VersionView extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               // 版本备注 - Version Notes
               if (version.notes.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -543,10 +565,12 @@ class VersionView extends StatelessWidget {
                       fontSize: 13,
                       color: Colors.grey[700],
                     ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
-              
+
               // 内容预览 - Content Preview
               if (version.getContentPreview().isNotEmpty) ...[
                 const SizedBox(height: 8),

@@ -37,6 +37,9 @@ dependencies:
   # 网络请求 - Network Requests
   dio: ^5.4.0
 
+  # Supabase 后端服务 - Supabase Backend Services
+  supabase_flutter: ^2.8.4
+
   # 文件操作 - File Operations
   path_provider: ^2.1.2
   file_picker: ^8.0.0+1

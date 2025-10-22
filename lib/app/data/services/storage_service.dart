@@ -244,7 +244,28 @@ class StorageService extends GetxService {
       final contentFilePath = path.join(contentDir, contentFileName);
       final contentFile = File(contentFilePath);
 
-      await contentFile.writeAsString(prompt.content);
+      // 根据文件格式生成相应的内容
+      String fileContent;
+      switch (prompt.getFormat()) {
+        case 'md':
+          fileContent = _formatAsMarkdown(prompt);
+          break;
+        case 'txt':
+          fileContent = _formatAsText(prompt);
+          break;
+        case 'doc':
+          // DOC格式使用简化的文本格式
+          fileContent = _formatAsText(prompt);
+          break;
+        case 'pdf':
+          // PDF格式使用文本格式（实际PDF生成需要专门的库）
+          fileContent = _formatAsText(prompt);
+          break;
+        default:
+          fileContent = prompt.content;
+      }
+
+      await contentFile.writeAsString(fileContent);
     } catch (e) {
       LoggerService.error('内容文件保存失败 - Content file saving failed', error: e);
     }
@@ -433,7 +454,7 @@ class StorageService extends GetxService {
 
       final versionData = {
         'id': prompt.id,
-        'version': prompt.version,
+        'version': prompt.versionNumber,
         'title': prompt.title,
         'content': prompt.content,
         'created_at': DateTime.now().toIso8601String(),
@@ -442,7 +463,7 @@ class StorageService extends GetxService {
         'template_variables': prompt.templateVariables.map((v) => v.toJson()).toList(),
       };
 
-      final versionFileName = 'v${prompt.version}_${DateTime.now().millisecondsSinceEpoch}.json';
+      final versionFileName = 'v${prompt.versionNumber}_${DateTime.now().millisecondsSinceEpoch}.json';
       final versionFilePath = path.join(versionDir, versionFileName);
       final versionFile = File(versionFilePath);
 
@@ -604,10 +625,10 @@ class StorageService extends GetxService {
     
     buffer.writeln('标题: ${prompt.title}');
     buffer.writeln('分类: ${prompt.category}');
-    buffer.writeln('格式: ${prompt.getFormat()}');
-    buffer.writeln('版本: ${prompt.version}');
+    buffer.writeln('格式: ${prompt.fileFormat}');
+    buffer.writeln('版本: ${prompt.versionNumber}');
     buffer.writeln('创建时间: ${prompt.createdAt}');
-    buffer.writeln('更新时间: ${prompt.getUpdatedAt()}');
+    buffer.writeln('更新时间: ${prompt.updatedAt}');
     buffer.writeln();
     
     if (prompt.description.isNotEmpty) {

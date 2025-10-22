@@ -44,6 +44,7 @@ class SplashLogic extends GetxController {
 
   /// 导航到主页 - Navigate to Home
   void _navigateToHome() {
-    Get.offAllNamed(Routes.home);
+    // 检查用户登录状态，决定跳转到认证页面还是主页
+    Get.offAllNamed(Routes.auth);
   }
 }

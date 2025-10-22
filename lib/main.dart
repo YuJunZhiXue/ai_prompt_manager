@@ -8,6 +8,7 @@ import 'app/routes/app_pages.dart';
 import 'app/core/bindings/initial_binding.dart';
 import 'app/data/services/storage_service.dart';
 import 'app/core/theme/app_theme.dart';
+import 'app/data/services/supabase_service.dart';
 
 /// 应用程序入口 - Application Entry Point
 Future<void> main() async {
@@ -32,6 +33,9 @@ Future<void> main() async {
       await windowManager.focus();
     });
   }
+
+  // 初始化 Supabase 服务 - Initialize Supabase service
+  await SupabaseService.initialize();
 
   // 初始化存储服务 - 必须使用异步方式 - Initialize storage service asynchronously
   await Get.putAsync(

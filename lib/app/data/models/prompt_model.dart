@@ -50,6 +50,9 @@ class PromptModel {
   /// Prompt ID
   final String id;
 
+  /// 用户 ID - User ID
+  final String userId;
+
   /// 标题 - Title
   final String title;
 
@@ -65,43 +68,68 @@ class PromptModel {
   /// 标签列表 - Tags list
   final List<String> tags;
 
+  /// 状态 - Status (draft, published, archived)
+  final String status;
+
+  /// 是否公开 - Is public
+  final bool isPublic;
+
+  /// 语言 - Language
+  final String language;
+
+  /// 版本号 - Version number
+  final int versionNumber;
+
+  /// 点赞数 - Like count
+  final int likeCount;
+
+  /// 收藏数 - Favorite count
+  final int favoriteCount;
+
+  /// 浏览数 - View count
+  final int viewCount;
+
   /// 创建时间 - Created time
   final DateTime createdAt;
 
   /// 最后修改时间 - Last modified time
-  final DateTime lastModified;
+  final DateTime updatedAt;
 
-  /// 版本号 - Version number
-  final int version;
-
-  /// 文件路径 - File path
+  /// 文件路径 - File path (保留兼容性)
   final String filePath;
 
-  /// 文件格式 - File format
+  /// 文件格式 - File format (保留兼容性)
   final String fileFormat;
 
-  /// 元数据 - Metadata
+  /// 元数据 - Metadata (保留兼容性)
   final Map<String, dynamic> metadata;
 
-  /// 使用次数 - Usage count
+  /// 使用次数 - Usage count (保留兼容性)
   final int usageCount;
 
-  /// 模板变量列表 - Template variables list
+  /// 模板变量列表 - Template variables list (保留兼容性)
   final List<TemplateVariable> templateVariables;
 
   PromptModel({
     required this.id,
+    required this.userId,
     required this.title,
     required this.content,
     required this.tags,
     required this.category,
     required this.description,
     required this.createdAt,
-    required this.lastModified,
-    required this.version,
-    required this.filePath,
-    required this.fileFormat,
-    required this.metadata,
+    required this.updatedAt,
+    this.status = 'draft',
+    this.isPublic = false,
+    this.language = 'en',
+    this.versionNumber = 1,
+    this.likeCount = 0,
+    this.favoriteCount = 0,
+    this.viewCount = 0,
+    this.filePath = '',
+    this.fileFormat = 'md',
+    this.metadata = const {},
     this.usageCount = 0,
     this.templateVariables = const [],
   });
@@ -109,16 +137,23 @@ class PromptModel {
   /// 从 JSON 创建 Prompt 模型 - Create PromptModel from JSON
   PromptModel.fromJson(Map<String, dynamic> json)
       : id = json['id'] ?? '',
+        userId = json['user_id'] ?? '',
         title = json['title'] ?? '',
         description = json['description'] ?? '',
         content = json['content'] ?? '',
         category = json['category'] ?? '',
         tags = List<String>.from(json['tags'] ?? []),
+        status = json['status'] ?? 'draft',
+        isPublic = json['is_public'] ?? false,
+        language = json['language'] ?? 'en',
+        versionNumber = json['version_number'] ?? 1,
+        likeCount = json['like_count'] ?? 0,
+        favoriteCount = json['favorite_count'] ?? 0,
+        viewCount = json['view_count'] ?? 0,
         createdAt = DateTime.parse(
-            json['createdAt'] ?? DateTime.now().toIso8601String()),
-        lastModified = DateTime.parse(
-            json['lastModified'] ?? DateTime.now().toIso8601String()),
-        version = json['version'] ?? 1,
+            json['created_at'] ?? DateTime.now().toIso8601String()),
+        updatedAt = DateTime.parse(
+            json['updated_at'] ?? DateTime.now().toIso8601String()),
         filePath = json['filePath'] ?? '',
         fileFormat = json['fileFormat'] ?? 'md',
         metadata = Map<String, dynamic>.from(json['metadata'] ?? {}),
@@ -131,14 +166,21 @@ class PromptModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'user_id': userId,
       'title': title,
       'description': description,
       'content': content,
       'category': category,
       'tags': tags,
-      'createdAt': createdAt.toIso8601String(),
-      'lastModified': lastModified.toIso8601String(),
-      'version': version,
+      'status': status,
+      'is_public': isPublic,
+      'language': language,
+      'version_number': versionNumber,
+      'like_count': likeCount,
+      'favorite_count': favoriteCount,
+      'view_count': viewCount,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
       'filePath': filePath,
       'fileFormat': fileFormat,
       'metadata': metadata,
@@ -158,7 +200,7 @@ extension PromptModelExtensions on PromptModel {
   String getFormat() => fileFormat;
 
   /// 更新时间 - Updated time (兼容性)
-  DateTime getUpdatedAt() => lastModified;
+  DateTime getUpdatedAt() => updatedAt;
 
   /// 是否有模板变量 - Whether has template variables
   bool getHasTemplateVariables() => templateVariables.isNotEmpty;
@@ -180,14 +222,21 @@ extension PromptModelExtensions on PromptModel {
   PromptModel incrementUsage() {
     return PromptModel(
       id: id,
+      userId: userId,
       title: title,
       content: content,
       tags: tags,
       category: category,
       description: description,
       createdAt: createdAt,
-      lastModified: DateTime.now(),
-      version: version,
+      updatedAt: DateTime.now(),
+      status: status,
+      isPublic: isPublic,
+      language: language,
+      versionNumber: versionNumber,
+      likeCount: likeCount,
+      favoriteCount: favoriteCount,
+      viewCount: viewCount,
       filePath: filePath,
       fileFormat: fileFormat,
       metadata: metadata,
@@ -203,14 +252,21 @@ extension PromptModelExtensions on PromptModel {
 
     return PromptModel(
       id: id,
+      userId: userId,
       title: title,
       content: content,
       tags: tags,
       category: category,
       description: description,
       createdAt: createdAt,
-      lastModified: DateTime.now(),
-      version: version,
+      updatedAt: DateTime.now(),
+      status: status,
+      isPublic: isPublic,
+      language: language,
+      versionNumber: versionNumber,
+      likeCount: likeCount,
+      favoriteCount: favoriteCount,
+      viewCount: viewCount,
       filePath: filePath,
       fileFormat: fileFormat,
       metadata: newMetadata,
@@ -262,8 +318,8 @@ extension PromptModelExtensions on PromptModel {
       '模板变量数': templateVariables.length,
       '使用次数': usageCount,
       '创建时间': createdAt.toString().split('.')[0],
-      '最后修改': lastModified.toString().split('.')[0],
-      '版本': version.toString(),
+      '最后修改': updatedAt.toString().split('.')[0],
+      '版本': versionNumber.toString(),
     };
   }
 

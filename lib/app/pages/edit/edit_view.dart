@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'edit_logic.dart';
 import 'edit_state.dart';
@@ -43,11 +44,14 @@ class EditPage extends StatelessWidget {
         ),
 
         // 保存按钮 - Save Button
-        IconButton(
-          icon: const Icon(Icons.save),
-          onPressed: state.hasUnsavedChanges.value ? logic.savePrompt : null,
+        Obx(() => IconButton(
+          icon: Icon(
+            Icons.save,
+            color: state.hasUnsavedChanges.value ? Colors.red : null,
+          ),
+          onPressed: logic.savePrompt,
           tooltip: '保存',
-        ),
+        )),
 
         // 更多选项 - More Options
         PopupMenuButton<String>(
@@ -88,8 +92,81 @@ class EditPage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = constraints.maxWidth;
+        final isMobile = screenWidth < 600;
         final showRightPanel = screenWidth > 800;
         
+        if (isMobile) {
+          // 移动端布局：使用 Stack 和滑动面板
+          return Stack(
+            children: [
+              // 主编辑区域
+              _buildMainEditArea(logic, state),
+              
+              // 滑动属性面板
+              Obx(() => AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                bottom: state.isPropertiesPanelExpanded.value ? 0 : -400,
+                left: 0,
+                right: 0,
+                height: 400,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      // 拖拽手柄
+                      Container(
+                        height: 48,
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade300,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const Spacer(),
+                            const Text(
+                              '属性设置',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: () => state.isPropertiesPanelExpanded.value = false,
+                            ),
+                          ],
+                        ),
+                      ),
+                      // 属性面板内容
+                      Expanded(
+                        child: _buildPropertiesPanel(logic, state),
+                      ),
+                    ],
+                  ),
+                ),
+              )),
+            ],
+          );
+        }
+        
+        // 桌面端布局：传统左右分栏
         return Row(
           children: [
             // 主编辑区域 - Main Edit Area
@@ -100,14 +177,12 @@ class EditPage extends StatelessWidget {
 
             // 右侧面板 - Right Panel
             if (showRightPanel)
-              SizedBox(
+              Container(
                 width: (320.0).clamp(200.0, screenWidth * 0.3),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: Colors.grey.shade300)),
-                  ),
-                  child: _buildRightPanel(logic, state),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: Colors.grey.shade300)),
                 ),
+                child: _buildRightPanel(logic, state),
               ),
           ],
         );
@@ -161,105 +236,212 @@ class EditPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       child: SingleChildScrollView(
-        child: Obx(() => Text(
-              state.contentController.text.isEmpty
-                  ? '预览内容将在这里显示...'
-                  : state.contentController.text,
-              style: const TextStyle(fontSize: 16, height: 1.6),
-            )),
+        child: Text(
+          state.contentController.text.isEmpty
+              ? '预览内容将在这里显示...'
+              : state.contentController.text,
+          style: const TextStyle(fontSize: 16, height: 1.6),
+        ),
       ),
     );
   }
 
   /// 构建工具栏 - Build Toolbar
   Widget _buildToolbar(EditLogic logic, EditState state) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final screenWidth = constraints.maxWidth;
-          final isNarrow = screenWidth < 600;
-          
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+    return Obx(() {
+      final isCollapsed = state.isToolbarCollapsed.value;
+      
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        height: isCollapsed ? 48 : 96,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screenWidth = constraints.maxWidth;
+            final isMobile = screenWidth < 600;
+            
+            if (isCollapsed) {
+              // 折叠状态：只显示展开按钮和字数统计
+              return Row(
+                children: [
+                  _buildTouchOptimizedButton(
+                    icon: const Icon(Icons.expand_more),
+                    onPressed: () {
+                      _hapticFeedback();
+                      state.isToolbarCollapsed.value = false;
+                    },
+                    tooltip: '展开工具栏',
+                    isMobile: isMobile,
+                  ),
+                  // 移动端属性面板按钮
+                  if (isMobile)
+                    _buildTouchOptimizedButton(
+                      icon: const Icon(Icons.settings),
+                      onPressed: () {
+                        _hapticFeedback();
+                        state.isPropertiesPanelExpanded.value = true;
+                      },
+                      tooltip: '属性设置',
+                      isMobile: isMobile,
+                    ),
+                  const Spacer(),
+                  // 字数统计 - Word Count
+                  Obx(() => Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${state.wordCount.value} 字',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      )),
+                ],
+              );
+            }
+            
+            // 展开状态：显示完整工具栏
+            return Column(
               children: [
-                // 格式化按钮 - Format Buttons
-                if (!isNarrow || screenWidth > 400) ...[
-                  IconButton(
-                    icon: const Icon(Icons.format_bold),
-                    onPressed: () => logic.insertFormat('**', '**'),
-                    tooltip: '粗体',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.format_italic),
-                    onPressed: () => logic.insertFormat('*', '*'),
-                    tooltip: '斜体',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.code),
-                    onPressed: () => logic.insertFormat('`', '`'),
-                    tooltip: '代码',
-                  ),
-                  const VerticalDivider(),
-                ],
-
-                // 插入按钮 - Insert Buttons
-                if (!isNarrow || screenWidth > 500) ...[
-                  IconButton(
-                    icon: const Icon(Icons.link),
-                    onPressed: logic.insertLink,
-                    tooltip: '插入链接',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.image),
-                    onPressed: logic.insertImage,
-                    tooltip: '插入图片',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.table_chart),
-                    onPressed: logic.insertTable,
-                    tooltip: '插入表格',
-                  ),
-                  const VerticalDivider(),
-                ],
-
-                // 模板变量 - Template Variables
-                IconButton(
-                  icon: const Icon(Icons.add_box),
-                  onPressed: logic.insertVariable,
-                  tooltip: '插入变量',
-                ),
-
-                const SizedBox(width: 16),
-
-                // 字数统计 - Word Count
-                Obx(() => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(12),
+                // 第一行：折叠按钮和主要工具
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      _buildTouchOptimizedButton(
+                        icon: const Icon(Icons.expand_less),
+                        onPressed: () {
+                          _hapticFeedback();
+                          state.isToolbarCollapsed.value = true;
+                        },
+                        tooltip: '折叠工具栏',
+                        isMobile: isMobile,
                       ),
-                      child: Text(
-                        '${state.wordCount.value} 字',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
+                      // 移动端属性面板按钮
+                      if (isMobile)
+                        _buildTouchOptimizedButton(
+                          icon: const Icon(Icons.settings),
+                          onPressed: () {
+                            _hapticFeedback();
+                            state.isPropertiesPanelExpanded.value = true;
+                          },
+                          tooltip: '属性设置',
+                          isMobile: isMobile,
+                        ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: IntrinsicWidth(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // 格式化按钮 - Format Buttons
+                                IconButton(
+                                  icon: const Icon(Icons.format_bold),
+                                  onPressed: () => logic.insertFormat('**', '**'),
+                                  tooltip: '粗体',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.format_italic),
+                                  onPressed: () => logic.insertFormat('*', '*'),
+                                  tooltip: '斜体',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.code),
+                                  onPressed: () => logic.insertFormat('`', '`'),
+                                  tooltip: '代码',
+                                ),
+                                const VerticalDivider(),
+                                
+                                // 插入按钮 - Insert Buttons
+                                IconButton(
+                                  icon: const Icon(Icons.link),
+                                  onPressed: logic.insertLink,
+                                  tooltip: '插入链接',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.image),
+                                  onPressed: logic.insertImage,
+                                  tooltip: '插入图片',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.table_chart),
+                                  onPressed: logic.insertTable,
+                                  tooltip: '插入表格',
+                                ),
+                                const VerticalDivider(),
+                                
+                                // 模板变量 - Template Variables
+                                IconButton(
+                                  icon: const Icon(Icons.add_box),
+                                  onPressed: logic.insertVariable,
+                                  tooltip: '插入变量',
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    )),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+                      // 字数统计 - Word Count
+                      Obx(() => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${state.wordCount.value} 字',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          )),
+                     ],
+                   ),
+                 ),
+                 
+                 // 第二行：移动端额外工具（可选）
+                 if (isMobile)
+                   SizedBox(
+                     height: 48,
+                     child: SingleChildScrollView(
+                       scrollDirection: Axis.horizontal,
+                       child: Row(
+                         children: [
+                           const SizedBox(width: 48), // 对齐折叠按钮
+                           TextButton.icon(
+                             icon: const Icon(Icons.undo, size: 18),
+                             label: const Text('撤销'),
+                             onPressed: logic.undo,
+                           ),
+                           TextButton.icon(
+                             icon: const Icon(Icons.redo, size: 18),
+                             label: const Text('重做'),
+                             onPressed: logic.redo,
+                           ),
+                           TextButton.icon(
+                             icon: const Icon(Icons.format_list_bulleted, size: 18),
+                             label: const Text('列表'),
+                             onPressed: () => logic.insertFormat('- ', ''),
+                           ),
+                           TextButton.icon(
+                             icon: const Icon(Icons.format_quote, size: 18),
+                             label: const Text('引用'),
+                             onPressed: () => logic.insertFormat('> ', ''),
+                           ),
+                         ],
+                       ),
+                     ),
+                   ),
+               ],
+             );
+           },
+         ),
+       );
+     });
   }
 
   /// 构建右侧面板 - Build Right Panel
@@ -300,29 +482,37 @@ class EditPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 标题 - Title
-          TextField(
+          Obx(() => TextField(
             controller: state.titleController,
-            decoration: const InputDecoration(
-              labelText: '标题',
+            decoration: InputDecoration(
+              labelText: '标题 *',
               hintText: '输入 Prompt 标题',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
+              errorText: state.titleError.value.isEmpty ? null : state.titleError.value,
+              errorBorder: state.titleError.value.isEmpty ? null : const OutlineInputBorder(
+                borderSide: BorderSide(color: Colors.red),
+              ),
             ),
             onChanged: logic.onTitleChanged,
-          ),
+          )),
 
           const SizedBox(height: 16),
 
           // 描述 - Description
-          TextField(
+          Obx(() => TextField(
             controller: state.descriptionController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: '描述',
+            decoration: InputDecoration(
+              labelText: '描述 *',
               hintText: '输入 Prompt 描述',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
+              errorText: state.descriptionError.value.isEmpty ? null : state.descriptionError.value,
+              errorBorder: state.descriptionError.value.isEmpty ? null : const OutlineInputBorder(
+                borderSide: BorderSide(color: Colors.red),
+              ),
             ),
             onChanged: logic.onDescriptionChanged,
-          ),
+          )),
 
           const SizedBox(height: 16),
 
@@ -350,20 +540,28 @@ class EditPage extends StatelessWidget {
           const Text('标签',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
-          Obx(() => Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ...state.selectedTags.map((tag) => Chip(
-                        label: Text(tag),
-                        onDeleted: () => logic.removeTag(tag),
-                        deleteIcon: const Icon(Icons.close, size: 18),
-                      )),
-                  ActionChip(
-                    label: const Text('+ 添加标签'),
-                    onPressed: logic.showAddTagDialog,
+          Obx(() => Container(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ...state.selectedTags.map((tag) => Chip(
+                            label: Text(
+                              tag,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onDeleted: () => logic.removeTag(tag),
+                            deleteIcon: const Icon(Icons.close, size: 18),
+                          )),
+                      ActionChip(
+                        label: const Text('+ 添加标签'),
+                        onPressed: logic.showAddTagDialog,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               )),
 
           const SizedBox(height: 16),
@@ -428,6 +626,7 @@ class EditPage extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     fontFamily: 'Consolas',
                                   ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               IconButton(
@@ -444,6 +643,8 @@ class EditPage extends StatelessWidget {
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
                               ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
                             ),
                           ],
                           if (variable.defaultValue.isNotEmpty) ...[
@@ -454,6 +655,8 @@ class EditPage extends StatelessWidget {
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
                               ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ],
                         ],
@@ -537,39 +740,42 @@ class EditPage extends StatelessWidget {
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.settings),
-                      onPressed: logic.showPropertiesPanel,
-                      tooltip: '属性',
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.code),
-                      onPressed: logic.showVariablesPanel,
-                      tooltip: '变量',
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.history),
-                      onPressed: logic.viewVersionHistory,
-                      tooltip: '版本',
-                    ),
-                    const Spacer(),
-                    Obx(() => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            '${state.wordCount.value} 字',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.settings),
+                        onPressed: logic.showPropertiesPanel,
+                        tooltip: '属性',
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.code),
+                        onPressed: logic.showVariablesPanel,
+                        tooltip: '变量',
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.history),
+                        onPressed: logic.viewVersionHistory,
+                        tooltip: '版本',
+                      ),
+                      const SizedBox(width: 8),
+                      Obx(() => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          ),
-                        )),
-                  ],
+                            child: Text(
+                              '${state.wordCount.value} 字',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          )),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -578,5 +784,39 @@ class EditPage extends StatelessWidget {
         return const SizedBox.shrink();
       },
     );
+  }
+
+  /// 构建触摸优化按钮 - Build Touch Optimized Button
+  Widget _buildTouchOptimizedButton({
+    required Widget icon,
+    required VoidCallback onPressed,
+    required String tooltip,
+    required bool isMobile,
+  }) {
+    return Container(
+      width: isMobile ? 48 : null,
+      height: isMobile ? 48 : null,
+      child: IconButton(
+        icon: icon,
+        onPressed: onPressed,
+        tooltip: tooltip,
+        iconSize: isMobile ? 24 : 20,
+        padding: EdgeInsets.all(isMobile ? 12 : 8),
+        constraints: BoxConstraints(
+          minWidth: isMobile ? 48 : 40,
+          minHeight: isMobile ? 48 : 40,
+        ),
+      ),
+    );
+  }
+
+  /// 触觉反馈 - Haptic Feedback
+  void _hapticFeedback() {
+    // 在移动端提供触觉反馈
+    try {
+      HapticFeedback.lightImpact();
+    } catch (e) {
+      // 忽略错误，某些平台可能不支持
+    }
   }
 }

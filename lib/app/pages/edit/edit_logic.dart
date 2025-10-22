@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'edit_state.dart';
+import '../../data/models/prompt_model.dart';
+import '../../data/services/storage_service.dart';
+import '../../data/services/prompt_service.dart';
+import '../../data/services/auth_service.dart';
 
 /// 编辑页面逻辑控制器 - Edit Page Logic Controller
 ///
@@ -42,11 +46,57 @@ class EditLogic extends GetxController {
   }
 
   /// 加载 Prompt 数据 - Load Prompt Data
-  void _loadPrompt(String promptId) {
-    // TODO: 从文件系统加载 Prompt 数据
-    // Load Prompt data from file system
-    state.isNewPrompt.value = false;
-    state.promptId.value = promptId;
+  Future<void> _loadPrompt(String promptId) async {
+    try {
+      // 设置加载状态
+      state.isLoading.value = true;
+      
+      // 从存储服务加载 Prompt 数据
+      final storageService = Get.find<StorageService>();
+      final prompt = await storageService.loadPrompt(promptId);
+      
+      if (prompt != null) {
+        // 填充表单数据
+        state.titleController.text = prompt.title;
+        state.descriptionController.text = prompt.description;
+        state.contentController.text = prompt.content;
+        state.selectedCategory.value = prompt.category;
+        state.selectedTags.assignAll(prompt.tags);
+        state.selectedFormat.value = prompt.fileFormat;
+        state.variables.assignAll(prompt.templateVariables);
+        state.currentVersion.value = prompt.versionNumber;
+        
+        // 设置状态
+        state.isNewPrompt.value = false;
+        state.promptId.value = promptId;
+        state.hasUnsavedChanges.value = false;
+        
+        // 更新统计信息
+        _updateWordCount();
+        _extractVariables();
+      } else {
+        // 如果加载失败，显示错误信息
+        Get.snackbar(
+          '加载失败',
+          '无法加载 Prompt 数据，请检查文件是否存在',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.red[100],
+          colorText: Colors.red[800],
+        );
+      }
+    } catch (e) {
+      // 处理加载错误
+      Get.snackbar(
+        '加载错误',
+        '加载 Prompt 数据时发生错误：$e',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.red[800],
+      );
+    } finally {
+      // 清除加载状态
+      state.isLoading.value = false;
+    }
   }
 
   /// 内容变化处理 - Handle Content Changes
@@ -94,6 +144,8 @@ class EditLogic extends GetxController {
           name: varName,
           description: '',
           defaultValue: '',
+          isRequired: false,
+          type: 'text',
         ));
       }
     }
@@ -117,12 +169,20 @@ class EditLogic extends GetxController {
 
   /// 标题变化回调 - Title Change Callback
   void onTitleChanged(String? value) {
+    // 清除错误信息
+    if (state.titleError.value.isNotEmpty) {
+      state.titleError.value = '';
+    }
     // 已在 _onTitleChanged 中处理
     // Already handled in _onTitleChanged
   }
 
   /// 描述变化回调 - Description Change Callback
   void onDescriptionChanged(String? value) {
+    // 清除错误信息
+    if (state.descriptionError.value.isNotEmpty) {
+      state.descriptionError.value = '';
+    }
     // 已在 _onDescriptionChanged 中处理
     // Already handled in _onDescriptionChanged
   }
@@ -452,6 +512,8 @@ class EditLogic extends GetxController {
                   name: name,
                   description: descController.text.trim(),
                   defaultValue: defaultController.text.trim(),
+                  isRequired: false,
+                  type: 'text',
                 ));
                 state.hasUnsavedChanges.value = true;
               }
@@ -475,6 +537,18 @@ class EditLogic extends GetxController {
   /// 查看版本历史 - View Version History
   void viewVersionHistory() {
     Get.toNamed('/version', arguments: {'promptId': state.promptId});
+  }
+
+  /// 撤销操作 - Undo Operation
+  void undo() {
+    // TODO: 实现撤销功能
+    Get.snackbar('提示', '撤销功能开发中...');
+  }
+
+  /// 重做操作 - Redo Operation
+  void redo() {
+    // TODO: 实现重做功能
+    Get.snackbar('提示', '重做功能开发中...');
   }
 
   /// 对比版本 - Compare Versions
@@ -555,23 +629,185 @@ class EditLogic extends GetxController {
   }
 
   /// 保存 Prompt - Save Prompt
-  void savePrompt() {
+  void savePrompt() async {
+    // 清除之前的错误信息
+    state.titleError.value = '';
+    state.descriptionError.value = '';
+
+    // 验证必填字段
+    bool hasError = false;
+    List<String> errorMessages = [];
+
     if (state.titleController.text.trim().isEmpty) {
-      Get.snackbar('错误', '请输入 Prompt 标题');
-      return;
+      state.titleError.value = '标题不能为空';
+      errorMessages.add('标题不能为空');
+      hasError = true;
+    }
+
+    if (state.descriptionController.text.trim().isEmpty) {
+      state.descriptionError.value = '描述不能为空';
+      errorMessages.add('描述不能为空');
+      hasError = true;
     }
 
     if (state.contentController.text.trim().isEmpty) {
-      Get.snackbar('错误', '请输入 Prompt 内容');
+      errorMessages.add('内容不能为空');
+      hasError = true;
+    }
+
+    // 如果有错误，显示错误对话框
+    if (hasError) {
+      Get.dialog(
+        AlertDialog(
+          title: const Text('保存失败'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('请完善以下必填信息：'),
+              const SizedBox(height: 8),
+              ...errorMessages.map((msg) => Padding(
+                padding: const EdgeInsets.only(left: 16, top: 4),
+                child: Text('• $msg', style: const TextStyle(color: Colors.red)),
+              )),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: const Text('确定'),
+            ),
+          ],
+        ),
+      );
       return;
     }
 
-    // TODO: 实现保存逻辑到文件系统
-    // Implement save logic to file system
+    try {
+      // 使用 StorageService 保存 Prompt
+      await _saveToStorageService();
+      
+      state.hasUnsavedChanges.value = false;
+      state.currentVersion.value = state.currentVersion.value + 1;
 
-    state.hasUnsavedChanges.value = false;
-    state.currentVersion.value = state.currentVersion.value + 1;
+      Get.snackbar('成功', 'Prompt 已保存到本地文件');
+    } catch (e) {
+      Get.snackbar('错误', '保存失败: $e');
+    }
+  }
 
-    Get.snackbar('成功', 'Prompt 已保存');
+  /// 使用 StorageService 保存 - Save using StorageService
+  Future<void> _saveToStorageService() async {
+    // 创建 PromptModel 实例
+    final prompt = PromptModel(
+        id: state.promptId.value.isEmpty ? 'prompt_${DateTime.now().millisecondsSinceEpoch}' : state.promptId.value,
+        title: state.titleController.text.trim(),
+        content: state.contentController.text.trim(),
+        description: state.descriptionController.text.trim(),
+        category: state.selectedCategory.value,
+        tags: state.selectedTags.toList(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        versionNumber: state.currentVersion.value,
+        filePath: '',
+        fileFormat: state.selectedFormat.value,
+        metadata: {
+          'isFavorite': false,
+          'format': state.selectedFormat.value,
+        },
+        usageCount: 0,
+        templateVariables: state.variables.toList(),
+        userId: '',
+      );
+
+    // 使用 StorageService 保存
+    final success = await StorageService.to.savePrompt(prompt);
+    if (!success) {
+      throw Exception('StorageService 保存失败');
+    }
+  }
+
+  /// 生成文件内容 - Generate File Content
+  String _generateFileContent() {
+    final format = state.selectedFormat.value;
+    final title = state.titleController.text.trim();
+    final description = state.descriptionController.text.trim();
+    final content = state.contentController.text.trim();
+    final category = state.selectedCategory.value;
+    final tags = state.selectedTags.join(', ');
+
+    switch (format) {
+      case 'md':
+        return '''# $title
+
+## 描述
+$description
+
+## 分类
+$category
+
+## 标签
+$tags
+
+## 内容
+$content
+
+## 模板变量
+${state.variables.map((v) => '- {{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
+''';
+
+      case 'txt':
+        return '''标题: $title
+描述: $description
+分类: $category
+标签: $tags
+
+内容:
+$content
+
+模板变量:
+${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
+''';
+
+      case 'doc':
+        // 简化的DOC格式（实际需要使用专门的库）
+        return '''$title
+
+描述: $description
+分类: $category
+标签: $tags
+
+$content
+
+模板变量:
+${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
+''';
+
+      case 'pdf':
+        // PDF格式需要专门的库来生成，这里返回文本内容
+        return '''$title
+
+描述: $description
+分类: $category  
+标签: $tags
+
+$content
+
+模板变量:
+${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
+''';
+
+      default:
+        return content;
+    }
+  }
+
+  /// 生成文件名 - Generate File Name
+  String _generateFileName() {
+    final title = state.titleController.text.trim().replaceAll(RegExp(r'[^\w\s-]'), '');
+    final format = state.selectedFormat.value;
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    
+    return '${title.isEmpty ? 'prompt_$timestamp' : title}.$format';
   }
 }

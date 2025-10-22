@@ -658,7 +658,7 @@ class DetailPage extends StatelessWidget {
                 Expanded(
                   child: _buildVersionDetailItem(
                     '当前版本',
-                    prompt.version.toString(),
+                    prompt.versionNumber.toString(),
                     Icons.tag,
                   ),
                 ),
@@ -676,24 +676,24 @@ class DetailPage extends StatelessWidget {
             const SizedBox(height: 12),
             
             Row(
-              children: [
-                Expanded(
-                  child: _buildVersionDetailItem(
-                    '最后更新',
-                    _formatDate(prompt.getUpdatedAt()),
-                    Icons.update,
-                  ),
+                  children: [
+                    Expanded(
+                      child: _buildVersionDetailItem(
+                        '最后更新',
+                        _formatDate(prompt.updatedAt),
+                        Icons.update,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Obx(() => _buildVersionDetailItem(
+                        '版本数量',
+                        '${state.versions.length}',
+                        Icons.layers,
+                      )),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Obx(() => _buildVersionDetailItem(
-                    '版本数量',
-                    '${state.getVersionCount()}',
-                    Icons.layers,
-                  )),
-                ),
-              ],
-            ),
           ],
         ),
       ),

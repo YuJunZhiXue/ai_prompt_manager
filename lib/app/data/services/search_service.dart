@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../models/prompt_model.dart';
 
 /// 搜索服务 - Search Service
 /// 提供全文搜索、筛选和高级搜索功能
-class SearchService {
+class SearchService extends GetxService {
   // 搜索索引缓存 - Search index cache
   static final Map<String, List<String>> _searchIndex = {};
   static final Map<String, PromptModel> _promptCache = {};
