@@ -5,7 +5,8 @@ import '../../data/models/prompt_model.dart';
 import '../../data/models/tag_model.dart';
 import '../../data/services/file_service.dart';
 import '../../data/services/search_service.dart';
-import '../../data/services/default_data_service.dart';
+// 移除本地默认数据服务，完全使用云端模板
+// import '../../data/services/default_data_service.dart';
 import '../../data/services/prompt_service.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/widgets/advanced_search_dialog.dart';
@@ -70,19 +71,10 @@ class HomeLogic extends GetxController {
         loadedPrompts = await PromptService.to.getPublicPrompts(limit: 100);
       }
 
-      // 如果没有数据，加载默认数据 - Load default data if no data exists
+      // 移除本地默认数据逻辑，完全使用云端模板
+      // 如果云端没有数据，提示用户检查网络连接
       if (loadedPrompts.isEmpty) {
-        loadedPrompts = DefaultDataService.getDefaultPrompts();
-        // 如果用户已登录，保存默认数据到Supabase - If user is logged in, save default data to Supabase
-        if (AuthService.to.isLoggedIn()) {
-          for (final prompt in loadedPrompts) {
-            try {
-              await PromptService.to.createPrompt(prompt);
-            } catch (e) {
-              print('保存默认Prompt失败: ${prompt.title} - $e');
-            }
-          }
-        }
+        Get.snackbar('提示', '暂无云端模板数据，请检查网络连接或联系管理员');
       }
 
       // 更新状态中的Prompt列表 - Update prompts list in state
@@ -556,17 +548,29 @@ class HomeLogic extends GetxController {
   /// 创建新Prompt - Create new prompt
   /// Navigates to prompt creation page
   /// 导航到Prompt创建页面
-  void createNewPrompt() {
+  void createNewPrompt() async {
     // 使用GetX路由导航到编辑页面 - Use GetX routing to navigate to edit page
-    Get.toNamed(Routes.edit);
+    final result = await Get.toNamed(Routes.edit);
+    
+    // 如果编辑页面返回了保存的Prompt，刷新列表并显示
+    if (result != null && result is PromptModel) {
+      await refreshData(); // 刷新数据列表
+      Get.snackbar('成功', '新 Prompt "${result.title}" 已创建');
+    }
   }
 
   /// 编辑Prompt - Edit prompt
   /// Navigates to prompt editing page
   /// 导航到Prompt编辑页面
-  void editPrompt(String promptId) {
+  void editPrompt(String promptId) async {
     // 使用GetX路由导航到编辑页面，传递Prompt ID - Navigate to edit page with prompt ID
-    Get.toNamed(Routes.edit, arguments: {'promptId': promptId});
+    final result = await Get.toNamed(Routes.edit, arguments: {'promptId': promptId});
+    
+    // 如果编辑页面返回了更新的Prompt，刷新列表并显示
+    if (result != null && result is PromptModel) {
+      await refreshData(); // 刷新数据列表
+      Get.snackbar('成功', 'Prompt "${result.title}" 已更新');
+    }
   }
 
   /// 查看Prompt详情 - View prompt details

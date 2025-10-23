@@ -44,7 +44,8 @@ class SplashLogic extends GetxController {
 
   /// 导航到主页 - Navigate to Home
   void _navigateToHome() {
-    // 检查用户登录状态，决定跳转到认证页面还是主页
-    Get.offAllNamed(Routes.auth);
+    // V2版本：默认以游客身份进入主页面，不强制登录
+    // V2 version: Enter home page as guest by default, no forced login
+    Get.offAllNamed(Routes.home);
   }
 }

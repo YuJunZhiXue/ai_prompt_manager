@@ -16,6 +16,7 @@ class ProfileState {
   // 页面状态
   bool isLoading = false;
   bool isEditing = false;
+  bool isGuest = false; // 游客模式标识
   String errorMessage = '';
   
   // 统计数据

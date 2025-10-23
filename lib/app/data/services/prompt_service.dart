@@ -2,7 +2,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 import 'auth_service.dart';
 import '../models/prompt_model.dart';
-import '../models/prompt_version_model.dart';
 
 import 'package:get/get.dart';
 
@@ -465,6 +464,108 @@ class PromptService extends GetxService {
       });
     } catch (e) {
       print('创建新版本失败: $e');
+    }
+  }
+
+  /// 获取提示词的版本历史
+  /// [promptId] 提示词ID
+  Future<List<Map<String, dynamic>>> getPromptVersions(String promptId) async {
+    try {
+      final response = await _client
+          .from('prompt_versions')
+          .select()
+          .eq('prompt_id', promptId)
+          .order('version_number', ascending: false);
+
+      return response.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('获取版本历史失败: $e');
+      return [];
+    }
+  }
+
+  /// 回滚到指定版本
+  /// [promptId] 提示词ID
+  /// [versionNumber] 目标版本号
+  Future<bool> rollbackToVersion(String promptId, int versionNumber) async {
+    try {
+      final userId = AuthService.to.getCurrentUserId();
+      if (userId == null) {
+        throw Exception('用户未登录');
+      }
+
+      // 获取目标版本数据
+      final versionResponse = await _client
+          .from('prompt_versions')
+          .select()
+          .eq('prompt_id', promptId)
+          .eq('version_number', versionNumber)
+          .single();
+
+      // 更新主表数据
+      final now = DateTime.now().toIso8601String();
+      await _client
+          .from('prompts')
+          .update({
+            'title': versionResponse['title'],
+            'content': versionResponse['content'],
+            'description': versionResponse['description'],
+            'updated_at': now,
+          })
+          .eq('id', promptId)
+          .eq('user_id', userId);
+
+      // 创建新版本记录（标记为回滚）
+      await _createNewVersionWithSummary(
+        promptId, 
+        userId,
+        versionResponse['title'],
+        versionResponse['content'],
+        versionResponse['description'],
+        '回滚到版本 $versionNumber'
+      );
+
+      return true;
+    } catch (e) {
+      print('回滚版本失败: $e');
+      return false;
+    }
+  }
+
+  /// 创建带自定义摘要的新版本（私有方法）
+  Future<void> _createNewVersionWithSummary(
+    String promptId,
+    String userId,
+    String title,
+    String content,
+    String description,
+    String changeSummary,
+  ) async {
+    try {
+      // 获取当前最大版本号
+      final response = await _client
+          .from('prompt_versions')
+          .select('version_number')
+          .eq('prompt_id', promptId)
+          .order('version_number', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      final currentMaxVersion = response?['version_number'] ?? 0;
+      final newVersionNumber = currentMaxVersion + 1;
+
+      await _client.from('prompt_versions').insert({
+        'prompt_id': promptId,
+        'user_id': userId,
+        'version_number': newVersionNumber,
+        'title': title,
+        'content': content,
+        'description': description,
+        'change_summary': changeSummary,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      print('创建版本失败: $e');
     }
   }
 }

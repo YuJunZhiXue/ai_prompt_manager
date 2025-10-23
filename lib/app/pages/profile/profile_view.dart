@@ -11,52 +11,31 @@ class ProfileView extends StatelessWidget {
     return GetBuilder<ProfileLogic>(
       init: ProfileLogic(),
       builder: (logic) {
-        return Scaffold(
-          backgroundColor: Colors.grey[50],
-          appBar: AppBar(
-            title: const Text('个人资料'),
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black87,
-            elevation: 0,
-            actions: [
-              if (!logic.state.isEditing)
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: logic.toggleEditMode,
-                ),
-              if (logic.state.isEditing) ...[
-                TextButton(
-                  onPressed: logic.toggleEditMode,
-                  child: const Text('取消'),
-                ),
-                TextButton(
-                  onPressed: logic.state.isLoading ? null : logic.saveProfile,
-                  child: const Text('保存'),
-                ),
-              ],
-            ],
-          ),
-          body: logic.state.isLoading && logic.state.profile == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: logic.refreshData,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        _buildProfileHeader(logic),
-                        const SizedBox(height: 24),
-                        _buildStatsSection(logic),
-                        const SizedBox(height: 24),
-                        _buildProfileForm(logic),
-                        const SizedBox(height: 32),
-                        _buildActionButtons(logic),
-                      ],
-                    ),
+        // 游客模式界面
+        if (logic.state.isGuest) {
+          return _buildGuestView(logic);
+        }
+
+        return logic.state.isLoading && logic.state.profile == null
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: logic.refreshData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _buildProfileHeader(logic),
+                      const SizedBox(height: 24),
+                      _buildStatsSection(logic),
+                      const SizedBox(height: 24),
+                      _buildProfileForm(logic),
+                      const SizedBox(height: 32),
+                      _buildActionButtons(logic),
+                    ],
                   ),
                 ),
-        );
+              );
       },
     );
   }
@@ -441,6 +420,133 @@ class ProfileView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// 构建游客模式界面
+  Widget _buildGuestView(ProfileLogic logic) {
+    return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 游客头像
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: Colors.blue[100],
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.person_outline,
+                  size: 60,
+                  color: Colors.blue[600],
+                ),
+              ),
+              const SizedBox(height: 24),
+              
+              // 游客提示
+              Text(
+                '游客模式',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
+              ),
+              const SizedBox(height: 12),
+              
+              Text(
+                '登录后可以保存和同步您的 Prompt 数据',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 40),
+              
+              // 登录按钮
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: logic.goToLogin,
+                  icon: const Icon(Icons.login),
+                  label: const Text('登录账户'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue[600],
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              
+              // 功能说明
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '登录后您可以：',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[800],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildFeatureItem('云端同步 Prompt 数据'),
+                    _buildFeatureItem('创建和管理个人 Prompt 库'),
+                    _buildFeatureItem('查看版本历史记录'),
+                    _buildFeatureItem('收藏和分享 Prompt'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+  }
+
+  /// 构建功能项
+  Widget _buildFeatureItem(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.check_circle_outline,
+            size: 16,
+            color: Colors.green[600],
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[700],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

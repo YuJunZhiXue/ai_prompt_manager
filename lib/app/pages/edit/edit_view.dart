@@ -45,12 +45,18 @@ class EditPage extends StatelessWidget {
 
         // 保存按钮 - Save Button
         Obx(() => IconButton(
-          icon: Icon(
-            Icons.save,
-            color: state.hasUnsavedChanges.value ? Colors.red : null,
-          ),
-          onPressed: logic.savePrompt,
-          tooltip: '保存',
+          icon: state.isSaving.value 
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  Icons.save,
+                  color: state.hasUnsavedChanges.value ? Colors.red : null,
+                ),
+          onPressed: state.isSaving.value ? null : logic.savePrompt,
+          tooltip: state.isSaving.value ? '保存中...' : '保存',
         )),
 
         // 更多选项 - More Options

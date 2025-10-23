@@ -75,12 +75,11 @@ class PromptManagerApp extends StatelessWidget {
       themeMode: ThemeMode.system,
 
       // 路由配置 - Route Configuration
-      // 根据平台决定初始路由 - Determine initial route based on platform
+      // V2版本：所有平台都从闪屏页开始，然后直接进入主页面（游客模式）
+      // V2 version: All platforms start from splash screen, then directly enter home page (guest mode)
       initialRoute: Platform.isAndroid
-          ? Routes.permission
-          : Platform.isWindows
-              ? Routes.splash
-              : Routes.home,
+          ? Routes.permission  // Android需要权限检查
+          : Routes.splash,     // 其他平台直接从闪屏页开始
       getPages: AppPages.routes,
 
       // 初始绑定 - Initial Binding

@@ -486,8 +486,8 @@ class VersionView extends StatelessWidget {
                       if (!isLatest)
                         IconButton(
                           icon: const Icon(Icons.restore, size: 18),
-                          onPressed: () => logic.restoreVersion(version.id),
-                          tooltip: '恢复此版本',
+                          onPressed: () => logic.rollbackToVersion(version.id),
+                          tooltip: '回滚到此版本',
                           constraints: const BoxConstraints(
                             minWidth: 32,
                             minHeight: 32,

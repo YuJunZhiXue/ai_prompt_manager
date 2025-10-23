@@ -33,13 +33,16 @@ class ProfileLogic extends GetxController {
       state.errorMessage = '';
       update();
 
-      // 检查用户是否登录
+      // 检查用户是否登录 - 如果未登录，显示游客模式界面
       if (!AuthService.to.isLoggedIn()) {
-        Get.offAllNamed(Routes.auth);
+        state.isGuest = true;
+        state.isLoading = false;
+        update();
         return;
       }
 
       // 获取用户资料
+      state.isGuest = false;
       final profile = await AuthService.to.getUserProfile();
       if (profile != null) {
         state.profile = profile;
@@ -168,11 +171,18 @@ class ProfileLogic extends GetxController {
     return true;
   }
 
+  /// 跳转到登录页面
+  void goToLogin() {
+    Get.toNamed(Routes.auth);
+  }
+
   /// 退出登录
   Future<void> signOut() async {
     try {
       await AuthService.to.signOut();
-      Get.offAllNamed(Routes.auth);
+      state.isGuest = true;
+      state.profile = null;
+      update();
       Get.snackbar('成功', '已退出登录');
     } catch (e) {
       Get.snackbar('错误', '退出登录失败：${e.toString()}');

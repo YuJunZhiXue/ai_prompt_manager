@@ -1,41 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'version_state.dart';
+import '../../data/services/prompt_service.dart';
 
 /// 版本管理逻辑控制器 - Version Management Logic Controller
 /// 处理版本历史的业务逻辑，包括版本对比、回滚、导出等功能
 class VersionLogic extends GetxController {
   final VersionState state = VersionState();
+  final PromptService _promptService = PromptService.to;
+  
+  String? _promptId;
 
   @override
   void onInit() {
     super.onInit();
+    _promptId = Get.parameters['id'];
     _initializeData();
   }
 
   /// 初始化数据 - Initialize Data
   void _initializeData() {
-    loadVersionHistory();
+    if (_promptId != null) {
+      loadVersionHistory();
+    }
   }
-
-
 
   /// 加载版本历史 - Load Version History
   Future<void> loadVersionHistory() async {
+    if (_promptId == null) return;
+    
     try {
       state.isLoading = true;
       
-      // 模拟加载版本数据 - Simulate loading version data
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // 生成模拟版本数据 - Generate mock version data
-      final mockVersions = _generateMockVersions();
-      state.versions = mockVersions;
-      state.filteredVersions = List.from(mockVersions);
+      // 从Supabase获取版本历史数据
+      final versions = await _getVersionsFromSupabase(_promptId!);
+      state.versions = versions;
+      state.filteredVersions = List.from(versions);
       
       // 更新今日版本数量 - Update today's version count
       final today = DateTime.now();
-      final todayCount = mockVersions.where((v) => 
+      final todayCount = versions.where((v) => 
         v.createdAt.year == today.year &&
         v.createdAt.month == today.month &&
         v.createdAt.day == today.day
@@ -55,65 +59,36 @@ class VersionLogic extends GetxController {
     }
   }
 
-  /// 生成模拟版本数据 - Generate Mock Version Data
-  List<VersionInfo> _generateMockVersions() {
-    final now = DateTime.now();
-    return [
-      VersionInfo(
-        id: '1',
-        version: '1.5',
-        createdAt: now.subtract(const Duration(minutes: 30)),
-        contentLength: 1250,
-        notes: '优化了提示词的逻辑结构，增加了更多示例',
-        contentPreview: '你是一个专业的AI助手，擅长回答各种问题。请根据用户的输入，提供准确、有用的回答...',
-        isAutoSave: false,
-      ),
-      VersionInfo(
-        id: '2',
-        version: '1.4',
-        createdAt: now.subtract(const Duration(hours: 2)),
-        contentLength: 1180,
-        notes: '修复了格式问题，调整了语言风格',
-        contentPreview: '作为AI助手，我需要理解用户的需求并提供帮助。在回答问题时，我会考虑以下几个方面...',
-        isAutoSave: true,
-      ),
-      VersionInfo(
-        id: '3',
-        version: '1.3',
-        createdAt: now.subtract(const Duration(hours: 5)),
-        contentLength: 980,
-        notes: '添加了新的使用场景和约束条件',
-        contentPreview: '请扮演一个知识渊博的专家，能够在多个领域提供专业建议。你的回答应该准确、简洁...',
-        isAutoSave: false,
-      ),
-      VersionInfo(
-        id: '4',
-        version: '1.2',
-        createdAt: now.subtract(const Duration(days: 1)),
-        contentLength: 850,
-        notes: '初始版本的改进，增加了更多细节',
-        contentPreview: '我是一个AI助手，可以帮助用户解决各种问题。我会尽力提供准确和有用的信息...',
-        isAutoSave: false,
-      ),
-      VersionInfo(
-        id: '5',
-        version: '1.1',
-        createdAt: now.subtract(const Duration(days: 2)),
-        contentLength: 720,
-        notes: '修复了一些表达不清晰的地方',
-        contentPreview: '作为AI助手，我的目标是帮助用户获得所需的信息和支持。请告诉我你需要什么帮助...',
-        isAutoSave: true,
-      ),
-      VersionInfo(
-        id: '6',
-        version: '1.0',
-        createdAt: now.subtract(const Duration(days: 3)),
-        contentLength: 650,
-        notes: '初始版本',
-        contentPreview: '你好！我是AI助手，很高兴为你服务。我可以回答问题、提供建议和帮助解决问题...',
-        isAutoSave: false,
-      ),
-    ];
+  /// 从Supabase获取版本数据 - Get versions from Supabase
+  Future<List<VersionInfo>> _getVersionsFromSupabase(String promptId) async {
+    try {
+      final response = await _promptService.getPromptVersions(promptId);
+
+      return response.map<VersionInfo>((json) {
+        return VersionInfo(
+          id: json['id'].toString(),
+          version: 'v${json['version_number']}',
+          createdAt: DateTime.parse(json['created_at']),
+          contentLength: (json['content'] as String?)?.length ?? 0,
+          notes: json['change_summary'] ?? '无备注',
+          contentPreview: _getContentPreview(json['content'] ?? ''),
+          isAutoSave: false, // 从数据库的版本都是手动保存的
+          title: json['title'] ?? '',
+          content: json['content'] ?? '',
+          description: json['description'] ?? '',
+          versionNumber: json['version_number'] ?? 1,
+        );
+      }).toList();
+    } catch (e) {
+      print('从Supabase获取版本失败: $e');
+      return [];
+    }
+  }
+
+  /// 获取内容预览 - Get content preview
+  String _getContentPreview(String content) {
+    if (content.isEmpty) return '无内容';
+    return content.length > 100 ? '${content.substring(0, 100)}...' : content;
   }
 
   /// 搜索版本 - Search Versions
@@ -760,6 +735,10 @@ class VersionLogic extends GetxController {
         notes: '复制自版本 v${originalVersion.version}',
         contentPreview: originalVersion.getContentPreview(),
         isAutoSave: false,
+        title: originalVersion.title,
+        content: originalVersion.content,
+        description: originalVersion.description,
+        versionNumber: originalVersion.versionNumber,
       );
       
       state.versions.insert(0, newVersion);
@@ -856,6 +835,70 @@ class VersionLogic extends GetxController {
       return '${difference.inDays}天前';
     } else {
       return '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    }
+  }
+
+  /// 回滚到指定版本 - Rollback to Specific Version
+  Future<void> rollbackToVersion(String versionId) async {
+    try {
+      if (_promptId == null) return;
+      
+      final version = state.versions.firstWhere((v) => v.id == versionId);
+      
+      // 显示确认对话框
+      final confirmed = await Get.dialog<bool>(
+        AlertDialog(
+          title: const Text('确认回滚'),
+          content: Text('确定要回滚到版本 ${version.version} 吗？\n\n这将创建一个新版本，包含该版本的内容。'),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              child: const Text('取消'),
+            ),
+            ElevatedButton(
+              onPressed: () => Get.back(result: true),
+              child: const Text('确认回滚'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed != true) return;
+
+      // 执行回滚操作
+      final success = await _promptService.rollbackToVersion(_promptId!, version.versionNumber);
+      
+      if (success) {
+        Get.snackbar(
+          '成功',
+          '已回滚到版本 ${version.version}',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green[100],
+          colorText: Colors.green[800],
+        );
+        
+        // 重新加载版本历史
+        await loadVersionHistory();
+        
+        // 返回上一页并刷新数据
+        Get.back(result: true);
+      } else {
+        Get.snackbar(
+          '错误',
+          '回滚失败，请重试',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red[100],
+          colorText: Colors.red[800],
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        '错误',
+        '回滚失败: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.red[800],
+      );
     }
   }
 }

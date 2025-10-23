@@ -629,7 +629,7 @@ class EditLogic extends GetxController {
   }
 
   /// 保存 Prompt - Save Prompt
-  void savePrompt() async {
+  Future<void> savePrompt() async {
     // 清除之前的错误信息
     state.titleError.value = '';
     state.descriptionError.value = '';
@@ -684,19 +684,100 @@ class EditLogic extends GetxController {
     }
 
     try {
-      // 使用 StorageService 保存 Prompt
-      await _saveToStorageService();
+      // 显示保存中状态
+      state.isSaving.value = true;
       
-      state.hasUnsavedChanges.value = false;
-      state.currentVersion.value = state.currentVersion.value + 1;
-
-      Get.snackbar('成功', 'Prompt 已保存到本地文件');
+      // 保存到 Supabase 数据库
+      final savedPrompt = await _saveToSupabase();
+      
+      if (savedPrompt != null) {
+        state.hasUnsavedChanges.value = false;
+        state.promptId.value = savedPrompt.id;
+        state.currentVersion.value = savedPrompt.versionNumber;
+        
+        Get.snackbar('成功', 'Prompt 已保存到云端数据库');
+        
+        // 保存成功后立即返回主页面并展示刚保存的数据
+        Get.back(result: savedPrompt);
+      } else {
+        Get.snackbar('错误', '保存失败，请重试');
+      }
     } catch (e) {
       Get.snackbar('错误', '保存失败: $e');
+    } finally {
+      state.isSaving.value = false;
     }
   }
 
-  /// 使用 StorageService 保存 - Save using StorageService
+  /// 保存到 Supabase 数据库 - Save to Supabase Database
+  Future<PromptModel?> _saveToSupabase() async {
+    try {
+      // 创建 PromptModel 实例
+      final prompt = PromptModel(
+        id: state.promptId.value.isEmpty ? '' : state.promptId.value, // 新建时为空，让数据库生成ID
+        title: state.titleController.text.trim(),
+        content: state.contentController.text.trim(),
+        description: state.descriptionController.text.trim(),
+        category: state.selectedCategory.value,
+        tags: state.selectedTags.toList(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        versionNumber: state.currentVersion.value,
+        filePath: '',
+        fileFormat: state.selectedFormat.value,
+        metadata: {
+          'isFavorite': false,
+          'format': state.selectedFormat.value,
+        },
+        usageCount: 0,
+        templateVariables: state.variables.toList(),
+        userId: '', // 将由 PromptService 自动设置当前用户ID
+      );
+
+      // 使用 PromptService 保存到 Supabase
+      if (state.isNewPrompt.value) {
+        // 新建 Prompt
+        final savedPrompt = await PromptService.to.createPrompt(prompt);
+        return savedPrompt;
+      } else {
+        // 更新现有 Prompt（创建新版本）
+        final success = await PromptService.to.updatePrompt(prompt, createNewVersion: true);
+        if (success) {
+          // 更新成功后返回更新后的 prompt
+          return PromptModel(
+            id: prompt.id,
+            userId: prompt.userId,
+            title: prompt.title,
+            content: prompt.content,
+            description: prompt.description,
+            category: prompt.category,
+            tags: prompt.tags,
+            status: prompt.status,
+            isPublic: prompt.isPublic,
+            language: prompt.language,
+            versionNumber: state.currentVersion.value + 1,
+            likeCount: prompt.likeCount,
+            favoriteCount: prompt.favoriteCount,
+            viewCount: prompt.viewCount,
+            createdAt: prompt.createdAt,
+            updatedAt: DateTime.now(),
+            filePath: prompt.filePath,
+            fileFormat: prompt.fileFormat,
+            metadata: prompt.metadata,
+            usageCount: prompt.usageCount,
+            templateVariables: prompt.templateVariables,
+          );
+        } else {
+          return null;
+        }
+      }
+    } catch (e) {
+      print('保存到 Supabase 失败: $e');
+      return null;
+    }
+  }
+
+  /// 使用 StorageService 保存 - Save using StorageService (保留作为备用)
   Future<void> _saveToStorageService() async {
     // 创建 PromptModel 实例
     final prompt = PromptModel(

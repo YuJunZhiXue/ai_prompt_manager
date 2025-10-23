@@ -10,6 +10,10 @@ class VersionInfo {
   final String notes;
   final String contentPreview;
   final bool isAutoSave;
+  final String title;
+  final String content;
+  final String description;
+  final int versionNumber;
 
   VersionInfo({
     required this.id,
@@ -19,6 +23,10 @@ class VersionInfo {
     required this.notes,
     required this.contentPreview,
     required this.isAutoSave,
+    required this.title,
+    required this.content,
+    required this.description,
+    required this.versionNumber,
   });
 
   /// 获取内容预览 - Get Content Preview

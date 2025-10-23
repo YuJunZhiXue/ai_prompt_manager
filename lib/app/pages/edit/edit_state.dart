@@ -53,6 +53,9 @@ class EditState {
   // 加载状态 - Loading State
   final RxBool isLoading = false.obs;
   
+  // 保存状态 - Saving State
+  final RxBool isSaving = false.obs;
+  
   // 工具栏折叠状态 - Toolbar Collapse State
   final RxBool isToolbarCollapsed = false.obs;
   

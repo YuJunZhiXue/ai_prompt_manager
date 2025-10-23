@@ -41,7 +41,7 @@ class PermissionLogic extends GetxController {
         return;
       }
       
-      // 如果是非Android平台，直接跳转 - If not Android platform, navigate directly
+      // 如果是非Android平台，直接跳转到闪屏页面 - If not Android platform, navigate directly to splash screen
       if (!Platform.isAndroid) {
         await _savePermissionStatus(true, true);
         Get.offAllNamed(Routes.splash);
