@@ -65,15 +65,17 @@ class ProfileView extends StatelessWidget {
                 CircleAvatar(
                   radius: 50,
                   backgroundColor: Colors.blue[100],
-                  backgroundImage: logic.state.profile?.avatarUrl != null
-                      ? NetworkImage(logic.state.profile?.avatarUrl ?? '')
+                  backgroundImage: logic.state.profile != null && 
+                      logic.state.profile!.avatarUrl.isNotEmpty
+                      ? NetworkImage(logic.state.profile!.avatarUrl)
                       : null,
-                  child: logic.state.profile?.avatarUrl == null
+                  child: logic.state.profile == null || 
+                      logic.state.profile!.avatarUrl.isEmpty
                       ? Text(
-                          logic.state.profile?.fullName?.isNotEmpty == true
-                              ? (logic.state.profile?.fullName?[0].toUpperCase() ?? 'U')
-                              : logic.state.profile?.username?.isNotEmpty == true
-                                  ? (logic.state.profile?.username?[0].toUpperCase() ?? 'U')
+                          logic.state.profile != null && logic.state.profile!.fullName.isNotEmpty
+                              ? logic.state.profile!.fullName[0].toUpperCase()
+                              : logic.state.profile != null && logic.state.profile!.username.isNotEmpty
+                                  ? logic.state.profile!.username[0].toUpperCase()
                                   : 'U',
                           style: TextStyle(
                             fontSize: 32,
@@ -137,10 +139,10 @@ class ProfileView extends StatelessWidget {
           ),
           
           // 个人简介
-          if (logic.state.profile?.bio?.isNotEmpty == true) ...[
+          if (logic.state.profile != null && logic.state.profile!.bio.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              logic.state.profile?.bio ?? '',
+              logic.state.profile!.bio,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -150,28 +152,28 @@ class ProfileView extends StatelessWidget {
           ],
           
           // 位置和网站
-          if ((logic.state.profile?.location?.isNotEmpty == true) ||
-              (logic.state.profile?.websiteUrl?.isNotEmpty == true)) ...[
+          if ((logic.state.profile != null && logic.state.profile!.location.isNotEmpty) ||
+              (logic.state.profile != null && logic.state.profile!.websiteUrl.isNotEmpty)) ...[
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (logic.state.profile?.location?.isNotEmpty == true) ...[
+                if (logic.state.profile != null && logic.state.profile!.location.isNotEmpty) ...[
                   Icon(Icons.location_on, size: 16, color: Colors.grey[600]),
                   const SizedBox(width: 4),
                   Text(
-                    logic.state.profile?.location ?? '',
+                    logic.state.profile!.location,
                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                   ),
                 ],
-                if ((logic.state.profile?.location?.isNotEmpty == true) &&
-                    (logic.state.profile?.websiteUrl?.isNotEmpty == true))
+                if ((logic.state.profile != null && logic.state.profile!.location.isNotEmpty) &&
+                    (logic.state.profile != null && logic.state.profile!.websiteUrl.isNotEmpty))
                   const SizedBox(width: 16),
-                if (logic.state.profile?.websiteUrl?.isNotEmpty == true) ...[
+                if (logic.state.profile != null && logic.state.profile!.websiteUrl.isNotEmpty) ...[
                   Icon(Icons.link, size: 16, color: Colors.grey[600]),
                   const SizedBox(width: 4),
                   Text(
-                    logic.state.profile?.websiteUrl ?? '',
+                    logic.state.profile!.websiteUrl,
                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                   ),
                 ],

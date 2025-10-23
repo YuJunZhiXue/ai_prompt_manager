@@ -36,6 +36,7 @@ class EditState {
     '学习教育',
     '商务办公',
     '生活娱乐',
+    '浏览器自动化',  // 添加缺失的分类
     '其他'
   ];
 
@@ -47,8 +48,10 @@ class EditState {
   final RxInt totalVersions = 1.obs;
 
   // 表单验证错误信息 - Form Validation Error Messages
-  final RxString titleError = ''.obs;
-  final RxString descriptionError = ''.obs;
+   RxString titleError = ''.obs;
+   RxString descriptionError = ''.obs;
+   RxString contentError = ''.obs;
+   RxString error = ''.obs;
   
   // 加载状态 - Loading State
   final RxBool isLoading = false.obs;

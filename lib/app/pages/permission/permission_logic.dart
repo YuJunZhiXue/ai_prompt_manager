@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'permission_state.dart';
 import '../../routes/app_pages.dart';
 import '../../data/services/preferences_service.dart';
+import '../../core/utils/logger_util.dart';
 
 /// 权限授权逻辑控制器 - Permission Authorization Logic Controller
 ///
@@ -52,7 +53,7 @@ class PermissionLogic extends GetxController {
       // 权限页面会自动显示，无需额外操作
     } catch (e) {
       // 如果获取状态失败，继续显示权限页面 - If getting status fails, continue showing permission page
-      print('检查权限状态失败 - Failed to check permission status: $e');
+      LoggerUtil.error('Failed to check permission status', tag: 'PermissionLogic', error: e);
     }
   }
 
@@ -67,7 +68,7 @@ class PermissionLogic extends GetxController {
         SystemNavigator.pop();
       }
     } catch (e) {
-      print('保存拒绝状态失败 - Failed to save rejection status: $e');
+      LoggerUtil.error('Failed to save rejection status', tag: 'PermissionLogic', error: e);
       SystemNavigator.pop();
     }
   }
@@ -123,7 +124,7 @@ class PermissionLogic extends GetxController {
       await preferencesService.setBool(_permissionGrantedKey, granted);
       await preferencesService.setBool(_permissionCheckedKey, checked);
     } catch (e) {
-      print('保存权限状态失败 - Failed to save permission status: $e');
+      LoggerUtil.error('Failed to save permission status', tag: 'PermissionLogic', error: e);
     }
   }
 
@@ -166,7 +167,7 @@ class PermissionLogic extends GetxController {
 
       return true;
     } catch (e) {
-      print('请求权限时出错 - Error requesting permissions: $e');
+      LoggerUtil.error('Error requesting permissions', tag: 'PermissionLogic', error: e);
       return false;
     }
   }
@@ -207,7 +208,7 @@ class PermissionLogic extends GetxController {
       await preferencesService.setBool(_permissionGrantedKey, false);
       await preferencesService.setBool(_permissionCheckedKey, false);
     } catch (e) {
-      print('重置权限状态失败 - Failed to reset permission status: $e');
+      LoggerUtil.error('Failed to reset permission status', tag: 'PermissionLogic', error: e);
     }
   }
 }

@@ -5,22 +5,31 @@ import '../../data/models/prompt_model.dart';
 import '../../data/services/storage_service.dart';
 import '../../data/services/prompt_service.dart';
 import '../../data/services/auth_service.dart';
+import '../../core/utils/logger_util.dart';
+import '../../core/utils/uuid_util.dart';
 
 /// 编辑页面逻辑控制器 - Edit Page Logic Controller
 ///
 /// 处理编辑页面的所有业务逻辑，包括内容编辑、格式化、变量管理等
 /// Handles all business logic for edit page including content editing, formatting, variable management
 class EditLogic extends GetxController {
+  // 服务实例定义 - Service instances definition
+  final PromptService _promptService = PromptService.to;
+  final StorageService _storageService = StorageService.to;
+  final AuthService _authService = AuthService.to;
+
   final EditState state = EditState();
 
   @override
   void onInit() {
     super.onInit();
+    LoggerUtil.debug('EditLogic initialized', tag: 'EditLogic');
     _initializeData();
   }
 
   @override
   void onClose() {
+    LoggerUtil.debug('EditLogic disposing', tag: 'EditLogic');
     state.titleController.dispose();
     state.descriptionController.dispose();
     state.contentController.dispose();
@@ -32,11 +41,29 @@ class EditLogic extends GetxController {
     // 获取传递的参数 - Get passed parameters
     final arguments = Get.arguments as Map<String, dynamic>?;
 
-    if (arguments != null) {
-      final promptId = arguments['promptId'] as String?;
-      if (promptId != null) {
-        _loadPrompt(promptId);
+    // 同时支持仅传入 prompt 对象或仅传入 promptId 的场景
+    final prompt = arguments?['prompt'] as PromptModel?;
+    final promptId = arguments?['promptId'] as String?;
+
+    if (prompt != null) {
+      // 优先使用完整的 Prompt 对象
+      _loadPromptFromObject(prompt);
+    } else if (promptId != null && promptId.isNotEmpty) {
+      // 其次尝试通过 promptId 加载
+      _loadPrompt(promptId);
+    } else {
+      // 新建场景：设置默认状态
+      state.isNewPrompt.value = true;
+      state.promptId.value = '';
+      if (state.selectedFormat.value.isEmpty) {
+        state.selectedFormat.value = 'md';
       }
+      if (state.selectedCategory.value.isEmpty) {
+        state.selectedCategory.value = '其他';
+      }
+      state.selectedTags.clear();
+      state.variables.clear();
+      state.hasUnsavedChanges.value = false;
     }
 
     // 监听内容变化 - Listen to content changes
@@ -45,18 +72,70 @@ class EditLogic extends GetxController {
     state.descriptionController.addListener(_onDescriptionChanged);
   }
 
+  /// 从 Prompt 对象加载数据 - Load data from Prompt object
+  void _loadPromptFromObject(PromptModel prompt) {
+    try {
+      // 设置加载状态 - Set loading state
+      state.isLoading.value = true;
+      state.error.value = '';
+
+      // 直接填充表单数据 - Fill form data directly
+      state.titleController.text = prompt.title;
+      state.descriptionController.text = prompt.description;
+      state.contentController.text = prompt.content;
+      state.selectedCategory.value = prompt.category;
+      state.selectedTags.assignAll(prompt.tags);
+      state.selectedFormat.value = prompt.fileFormat;
+      state.variables.assignAll(prompt.templateVariables);
+      state.currentVersion.value = prompt.versionNumber;
+
+      // 设置状态 - Set state
+      state.isNewPrompt.value = false;
+      state.promptId.value = prompt.id;
+      state.hasUnsavedChanges.value = false;
+
+      // 更新统计信息 - Update statistics
+      _updateWordCount();
+      _extractVariables();
+
+      // 显示加载成功提示 - Show success notification
+      Get.snackbar(
+        '加载成功',
+        '已成功加载 "${prompt.title}" 的数据',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.green[100],
+        colorText: Colors.green[800],
+        duration: const Duration(seconds: 2),
+      );
+    } catch (e) {
+      // 处理加载错误 - Handle loading errors
+      state.error.value = '加载 Prompt 数据时发生错误：$e';
+      Get.snackbar(
+        '加载错误',
+        state.error.value,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.red[800],
+      );
+    } finally {
+      // 清除加载状态 - Clear loading state
+      state.isLoading.value = false;
+    }
+  }
+
   /// 加载 Prompt 数据 - Load Prompt Data
   Future<void> _loadPrompt(String promptId) async {
     try {
-      // 设置加载状态
+      // 设置加载状态 - Set loading state
       state.isLoading.value = true;
-      
-      // 从存储服务加载 Prompt 数据
+      state.error.value = '';
+
+      // 从存储服务加载 Prompt 数据 - Load Prompt data from storage service
       final storageService = Get.find<StorageService>();
       final prompt = await storageService.loadPrompt(promptId);
-      
+
       if (prompt != null) {
-        // 填充表单数据
+        // 填充表单数据 - Fill form data
         state.titleController.text = prompt.title;
         state.descriptionController.text = prompt.description;
         state.contentController.text = prompt.content;
@@ -65,36 +144,48 @@ class EditLogic extends GetxController {
         state.selectedFormat.value = prompt.fileFormat;
         state.variables.assignAll(prompt.templateVariables);
         state.currentVersion.value = prompt.versionNumber;
-        
-        // 设置状态
+
+        // 设置状态 - Set state
         state.isNewPrompt.value = false;
         state.promptId.value = promptId;
         state.hasUnsavedChanges.value = false;
-        
-        // 更新统计信息
+
+        // 更新统计信息 - Update statistics
         _updateWordCount();
         _extractVariables();
+
+        // 显示加载成功提示 - Show success notification
+        Get.snackbar(
+          '加载成功',
+          '已成功加载 "${prompt.title}" 的数据',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.green[100],
+          colorText: Colors.green[800],
+          duration: const Duration(seconds: 2),
+        );
       } else {
-        // 如果加载失败，显示错误信息
+        // 如果加载失败，显示错误信息 - Show error if loading fails
+        state.error.value = '无法加载 Prompt 数据，请检查文件是否存在';
         Get.snackbar(
           '加载失败',
-          '无法加载 Prompt 数据，请检查文件是否存在',
+          state.error.value,
           snackPosition: SnackPosition.TOP,
           backgroundColor: Colors.red[100],
           colorText: Colors.red[800],
         );
       }
     } catch (e) {
-      // 处理加载错误
+      // 处理加载错误 - Handle loading errors
+      state.error.value = '加载 Prompt 数据时发生错误：$e';
       Get.snackbar(
         '加载错误',
-        '加载 Prompt 数据时发生错误：$e',
+        state.error.value,
         snackPosition: SnackPosition.TOP,
         backgroundColor: Colors.red[100],
         colorText: Colors.red[800],
       );
     } finally {
-      // 清除加载状态
+      // 清除加载状态 - Clear loading state
       state.isLoading.value = false;
     }
   }
@@ -104,7 +195,7 @@ class EditLogic extends GetxController {
     state.hasUnsavedChanges.value = true;
     _updateWordCount();
     _extractVariables();
-    update(['word_count', 'preview_content', 'variables_list']);
+    // 移除update()调用，因为使用了.obs响应式变量 - Remove update() call since using .obs reactive variables
   }
 
   /// 标题变化处理 - Handle Title Changes
@@ -629,100 +720,151 @@ class EditLogic extends GetxController {
   }
 
   /// 保存 Prompt - Save Prompt
+  /// Validates input and saves the prompt to storage
+  /// 验证输入并将Prompt保存到存储
   Future<void> savePrompt() async {
-    // 清除之前的错误信息
-    state.titleError.value = '';
-    state.descriptionError.value = '';
-
-    // 验证必填字段
-    bool hasError = false;
-    List<String> errorMessages = [];
-
+    LoggerUtil.operation('SavePrompt', 'Start');
+    
+    // 验证必填字段 - Validate required fields
     if (state.titleController.text.trim().isEmpty) {
       state.titleError.value = '标题不能为空';
-      errorMessages.add('标题不能为空');
-      hasError = true;
-    }
-
-    if (state.descriptionController.text.trim().isEmpty) {
-      state.descriptionError.value = '描述不能为空';
-      errorMessages.add('描述不能为空');
-      hasError = true;
-    }
-
-    if (state.contentController.text.trim().isEmpty) {
-      errorMessages.add('内容不能为空');
-      hasError = true;
-    }
-
-    // 如果有错误，显示错误对话框
-    if (hasError) {
-      Get.dialog(
-        AlertDialog(
-          title: const Text('保存失败'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('请完善以下必填信息：'),
-              const SizedBox(height: 8),
-              ...errorMessages.map((msg) => Padding(
-                padding: const EdgeInsets.only(left: 16, top: 4),
-                child: Text('• $msg', style: const TextStyle(color: Colors.red)),
-              )),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Get.back(),
-              child: const Text('确定'),
-            ),
-          ],
-        ),
-      );
+      LoggerUtil.warning('保存失败：标题为空', tag: 'EditLogic');
+      _showErrorSnackbar('请输入标题');
       return;
     }
 
+    if (state.descriptionController.text.trim().isEmpty) {
+       state.descriptionError.value = '描述不能为空';
+       LoggerUtil.warning('保存失败：描述为空', tag: 'EditLogic');
+       _showErrorSnackbar('请输入描述');
+       return;
+    }
+
+    if (state.contentController.text.trim().isEmpty) {
+      state.contentError.value = '内容不能为空';
+      LoggerUtil.warning('保存失败：内容为空', tag: 'EditLogic');
+      _showErrorSnackbar('请输入内容');
+      return;
+    }
+
+    // 清除之前的错误信息 - Clear previous error messages
+    state.titleError.value = '';
+    state.descriptionError.value = '';
+    state.contentError.value = '';
+
     try {
-      // 显示保存中状态
+      // 设置保存状态 - Set saving state
       state.isSaving.value = true;
-      
-      // 保存到 Supabase 数据库
-      final savedPrompt = await _saveToSupabase();
-      
-      if (savedPrompt != null) {
-        state.hasUnsavedChanges.value = false;
-        state.promptId.value = savedPrompt.id;
-        state.currentVersion.value = savedPrompt.versionNumber;
-        
-        Get.snackbar('成功', 'Prompt 已保存到云端数据库');
-        
-        // 保存成功后立即返回主页面并展示刚保存的数据
-        Get.back(result: savedPrompt);
-      } else {
-        Get.snackbar('错误', '保存失败，请重试');
+      LoggerUtil.debug('设置保存状态为true', tag: 'EditLogic');
+
+      PromptModel? savedPrompt;
+
+      // 尝试保存到Supabase - Try saving to Supabase
+      try {
+        LoggerUtil.debug('尝试保存到Supabase', tag: 'EditLogic');
+        savedPrompt = await _saveToSupabase();
+
+        // 保存成功，返回到主页并传递保存的Prompt对象
+        if (savedPrompt != null) {
+          LoggerUtil.operation('SupabaseSave', 'Success', data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
+          
+          // 延迟显示成功提示，避免BuildContext问题
+          Future.delayed(const Duration(milliseconds: 100), () {
+            final actionText = state.isNewPrompt.value ? '创建' : '更新';
+            _showSuccessSnackbar('Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到云端');
+          });
+          
+          // 返回保存的Prompt对象，确保主页面能立即显示
+          // 使用延迟返回，避免SnackbarController未初始化错误
+          Future.delayed(const Duration(milliseconds: 200), () {
+            Get.back(result: savedPrompt);
+          });
+          return;
+        }
+      } catch (supabaseError) {
+        LoggerUtil.error('Supabase保存失败', tag: 'EditLogic', error: supabaseError);
+
+        // Supabase保存失败，尝试本地保存 - If Supabase fails, try local save
+        try {
+          LoggerUtil.debug('尝试本地保存', tag: 'EditLogic');
+          savedPrompt = await _saveToStorageService();
+          
+          if (savedPrompt != null) {
+            LoggerUtil.operation('LocalSave', 'Success', details: 'Local save completed', data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
+            
+            // 延迟显示成功提示
+            Future.delayed(const Duration(milliseconds: 100), () {
+              final actionText = state.isNewPrompt.value ? '创建' : '更新';
+              _showSuccessSnackbar('Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到本地');
+            });
+            
+            // 返回保存的Prompt对象
+            // 使用延迟返回，避免SnackbarController未初始化错误
+            Future.delayed(const Duration(milliseconds: 200), () {
+              Get.back(result: savedPrompt);
+            });
+            return;
+          }
+        } catch (localError) {
+          LoggerUtil.error('本地保存也失败', tag: 'EditLogic', error: localError);
+          throw Exception('保存失败：云端和本地存储都不可用');
+        }
       }
     } catch (e) {
-      Get.snackbar('错误', '保存失败: $e');
+      LoggerUtil.error('保存过程中发生错误', tag: 'EditLogic', error: e);
+      
+      // 延迟显示错误对话框，避免BuildContext问题
+      Future.delayed(const Duration(milliseconds: 100), () {
+        _showSaveErrorDialog(e);
+      });
     } finally {
+      // 清除保存状态 - Clear saving state
       state.isSaving.value = false;
+      LoggerUtil.debug('清除保存状态', tag: 'EditLogic');
     }
   }
 
-  /// 保存到 Supabase 数据库 - Save to Supabase Database
+  /// 使用 Supabase 保存 - Save using Supabase
   Future<PromptModel?> _saveToSupabase() async {
     try {
+      LoggerUtil.debug('开始Supabase保存流程', tag: 'EditLogic');
+      
+      // 获取当前用户ID - Get current user ID
+      final currentUserId = _authService.getCurrentUserId();
+      if (currentUserId == null) {
+        LoggerUtil.warning('用户未登录', tag: 'EditLogic');
+        throw Exception('用户未登录，请先登录后再保存');
+      }
+
+      // 生成或验证UUID
+      String promptId;
+      if (state.promptId.value.isEmpty) {
+        // 新建Prompt，生成UUID
+        promptId = UuidUtil.generateWithPrefix('prompt', useTimestamp: true);
+        LoggerUtil.debug('生成新的promptId', tag: 'EditLogic', data: {'promptId': promptId});
+      } else {
+        // 验证现有ID
+        promptId = UuidUtil.validatePromptId(state.promptId.value);
+        LoggerUtil.debug('验证现有promptId', tag: 'EditLogic', data: {'promptId': promptId});
+      }
+
       // 创建 PromptModel 实例
       final prompt = PromptModel(
-        id: state.promptId.value.isEmpty ? '' : state.promptId.value, // 新建时为空，让数据库生成ID
+        id: promptId,
         title: state.titleController.text.trim(),
         content: state.contentController.text.trim(),
         description: state.descriptionController.text.trim(),
         category: state.selectedCategory.value,
         tags: state.selectedTags.toList(),
+        status: 'draft', // 默认为草稿状态
+        isPublic: false, // 默认为私有
+        language: 'zh', // 默认中文
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
         versionNumber: state.currentVersion.value,
+        likeCount: 0,
+        favoriteCount: 0,
+        viewCount: 0,
         filePath: '',
         fileFormat: state.selectedFormat.value,
         metadata: {
@@ -731,65 +873,96 @@ class EditLogic extends GetxController {
         },
         usageCount: 0,
         templateVariables: state.variables.toList(),
-        userId: '', // 将由 PromptService 自动设置当前用户ID
+        userId: currentUserId, // 设置正确的用户ID
       );
 
-      // 使用 PromptService 保存到 Supabase
+      LoggerUtil.dataChange('Prompt', 'PrepareSave', 
+        id: prompt.id,
+        newValue: {
+          'title': prompt.title,
+          'userId': prompt.userId,
+          'isNew': state.isNewPrompt.value
+        });
+
+      // 保存到 Supabase
       if (state.isNewPrompt.value) {
-        // 新建 Prompt
-        final savedPrompt = await PromptService.to.createPrompt(prompt);
-        return savedPrompt;
-      } else {
-        // 更新现有 Prompt（创建新版本）
-        final success = await PromptService.to.updatePrompt(prompt, createNewVersion: true);
-        if (success) {
-          // 更新成功后返回更新后的 prompt
-          return PromptModel(
-            id: prompt.id,
-            userId: prompt.userId,
-            title: prompt.title,
-            content: prompt.content,
-            description: prompt.description,
-            category: prompt.category,
-            tags: prompt.tags,
-            status: prompt.status,
-            isPublic: prompt.isPublic,
-            language: prompt.language,
-            versionNumber: state.currentVersion.value + 1,
-            likeCount: prompt.likeCount,
-            favoriteCount: prompt.favoriteCount,
-            viewCount: prompt.viewCount,
-            createdAt: prompt.createdAt,
-            updatedAt: DateTime.now(),
-            filePath: prompt.filePath,
-            fileFormat: prompt.fileFormat,
-            metadata: prompt.metadata,
-            usageCount: prompt.usageCount,
-            templateVariables: prompt.templateVariables,
-          );
+        // 创建新Prompt
+        LoggerUtil.debug('创建新Prompt', tag: 'EditLogic');
+        final createdPrompt = await _promptService.createPrompt(prompt);
+        if (createdPrompt != null) {
+          // 更新状态
+          state.hasUnsavedChanges.value = false;
+          state.isNewPrompt.value = false;
+          state.promptId.value = createdPrompt.id;
+          LoggerUtil.operation('CreatePrompt', 'Success', data: {'promptId': createdPrompt.id});
+          return createdPrompt;
         } else {
-          return null;
+          throw Exception('创建Prompt失败：服务器返回空结果');
+        }
+      } else {
+        // 更新现有Prompt
+        LoggerUtil.debug('更新现有Prompt', tag: 'EditLogic');
+        final success = await _promptService.updatePrompt(prompt);
+        if (success) {
+          // 更新状态
+          state.hasUnsavedChanges.value = false;
+          state.promptId.value = prompt.id;
+          LoggerUtil.operation('UpdatePrompt', 'Success', data: {'promptId': prompt.id});
+          return prompt;
+        } else {
+          throw Exception('更新Prompt失败：服务器操作失败');
         }
       }
     } catch (e) {
-      print('保存到 Supabase 失败: $e');
-      return null;
+      LoggerUtil.error('Supabase保存失败', tag: 'EditLogic', error: e);
+      // 提供更详细的错误信息
+      if (e.toString().contains('用户未登录')) {
+        throw Exception('用户未登录，请先登录后再保存');
+      } else if (e.toString().contains('网络')) {
+        throw Exception('网络连接失败，请检查网络后重试');
+      } else {
+        throw Exception('保存失败：$e');
+      }
     }
   }
 
   /// 使用 StorageService 保存 - Save using StorageService (保留作为备用)
-  Future<void> _saveToStorageService() async {
-    // 创建 PromptModel 实例
-    final prompt = PromptModel(
-        id: state.promptId.value.isEmpty ? 'prompt_${DateTime.now().millisecondsSinceEpoch}' : state.promptId.value,
+  Future<PromptModel?> _saveToStorageService() async {
+    try {
+      LoggerUtil.debug('开始本地保存流程', tag: 'EditLogic');
+      
+      // 获取当前用户ID，如果未登录则使用本地用户标识
+      final currentUserId = _authService.getCurrentUserId() ?? 'local_user';
+
+      // 生成或验证UUID
+      String promptId;
+      if (state.promptId.value.isEmpty) {
+        // 新建Prompt，生成UUID
+        promptId = UuidUtil.generateWithPrefix('prompt', useTimestamp: true);
+        LoggerUtil.debug('生成新的本地promptId', tag: 'EditLogic', data: {'promptId': promptId});
+      } else {
+        // 验证现有ID
+        promptId = UuidUtil.validatePromptId(state.promptId.value);
+        LoggerUtil.debug('验证现有本地promptId', tag: 'EditLogic', data: {'promptId': promptId});
+      }
+
+      // 创建 PromptModel 实例
+      final prompt = PromptModel(
+        id: promptId,
         title: state.titleController.text.trim(),
         content: state.contentController.text.trim(),
         description: state.descriptionController.text.trim(),
         category: state.selectedCategory.value,
         tags: state.selectedTags.toList(),
+        status: 'draft',
+        isPublic: false,
+        language: 'zh',
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
         versionNumber: state.currentVersion.value,
+        likeCount: 0,
+        favoriteCount: 0,
+        viewCount: 0,
         filePath: '',
         fileFormat: state.selectedFormat.value,
         metadata: {
@@ -798,14 +971,110 @@ class EditLogic extends GetxController {
         },
         usageCount: 0,
         templateVariables: state.variables.toList(),
-        userId: '',
+        userId: currentUserId,
       );
 
-    // 使用 StorageService 保存
-    final success = await StorageService.to.savePrompt(prompt);
-    if (!success) {
-      throw Exception('StorageService 保存失败');
+      LoggerUtil.dataChange('Prompt', 'LocalSave', id: promptId, newValue: {
+        'id': prompt.id,
+        'title': prompt.title,
+        'userId': prompt.userId
+      });
+
+      // 使用 StorageService 保存
+      final success = await _storageService.savePrompt(prompt);
+      if (success) {
+        // 更新状态
+        state.hasUnsavedChanges.value = false;
+        state.isNewPrompt.value = false;
+        state.promptId.value = prompt.id;
+        LoggerUtil.operation('SavePrompt', 'Success', details: 'Prompt saved successfully', data: {'promptId': prompt.id});
+        return prompt;
+      } else {
+        throw Exception('本地存储保存失败');
+      }
+    } catch (e) {
+      LoggerUtil.error('本地保存失败', tag: 'EditLogic', error: e);
+      throw Exception('本地保存失败：$e');
     }
+  }
+
+  /// 显示成功提示 - Show Success Snackbar
+  void _showSuccessSnackbar(String message) {
+    Get.snackbar(
+      '保存成功',
+      message,
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: Colors.green[100],
+      colorText: Colors.green[800],
+      duration: const Duration(seconds: 3),
+      icon: Icon(Icons.check_circle, color: Colors.green[800]),
+    );
+  }
+
+  /// 显示错误提示 - Show Error Snackbar
+  void _showErrorSnackbar(String message) {
+    Get.snackbar(
+      '验证失败',
+      message,
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: Colors.orange[100],
+      colorText: Colors.orange[800],
+      duration: const Duration(seconds: 2),
+      icon: Icon(Icons.warning, color: Colors.orange[800]),
+    );
+  }
+
+  /// 显示保存错误对话框 - Show Save Error Dialog
+  void _showSaveErrorDialog(dynamic error) {
+    Get.dialog(
+      AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.error, color: Colors.red[600]),
+            const SizedBox(width: 8),
+            const Text('保存失败'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('保存 Prompt 时发生错误：'),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                error.toString(),
+                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              '建议：\n1. 检查网络连接\n2. 稍后重试\n3. 联系技术支持',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('确定'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Get.back();
+              // 重试保存 - Retry save
+              savePrompt();
+            },
+            child: const Text('重试'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 生成文件内容 - Generate File Content
@@ -885,10 +1154,11 @@ ${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.is
 
   /// 生成文件名 - Generate File Name
   String _generateFileName() {
-    final title = state.titleController.text.trim().replaceAll(RegExp(r'[^\w\s-]'), '');
+    final title =
+        state.titleController.text.trim().replaceAll(RegExp(r'[^\w\s-]'), '');
     final format = state.selectedFormat.value;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    
+  
     return '${title.isEmpty ? 'prompt_$timestamp' : title}.$format';
   }
 }

@@ -615,7 +615,7 @@ class HomeView extends GetView<HomeLogic> {
       // 选择模式下切换选择状态 - Toggle selection in selection mode
       controller.togglePromptSelection(prompt.id);
     } else {
-      // 普通模式下查看详情 - View details in normal mode
+      // 普通模式下进入预览模式 - Enter preview mode in normal mode
       controller.viewPromptDetail(prompt.id);
     }
   }

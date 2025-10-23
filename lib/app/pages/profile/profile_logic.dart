@@ -4,6 +4,7 @@ import '../../data/models/profile_model.dart';
 import 'profile_state.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/prompt_service.dart';
+import '../../core/utils/logger_util.dart';
 import '../../routes/app_pages.dart';
 
 /// 用户资料页面逻辑控制器
@@ -60,11 +61,11 @@ class ProfileLogic extends GetxController {
   /// 填充表单控制器
   void _fillControllers() {
     if (state.profile != null) {
-      state.usernameController.text = state.profile!.username ?? '';
-      state.fullNameController.text = state.profile!.fullName ?? '';
-      state.bioController.text = state.profile!.bio ?? '';
-      state.websiteController.text = state.profile!.websiteUrl ?? '';
-      state.locationController.text = state.profile!.location ?? '';
+      state.usernameController.text = state.profile!.username;
+      state.fullNameController.text = state.profile!.fullName;
+      state.bioController.text = state.profile!.bio;
+      state.websiteController.text = state.profile!.websiteUrl;
+      state.locationController.text = state.profile!.location;
     }
   }
 
@@ -82,7 +83,7 @@ class ProfileLogic extends GetxController {
         state.totalFavorites = userPrompts.fold(0, (sum, prompt) => sum + prompt.favoriteCount);
       }
     } catch (e) {
-      print('加载用户统计数据失败：$e');
+      LoggerUtil.error('Failed to load user statistics', tag: 'ProfileLogic', error: e);
     }
   }
 
@@ -106,30 +107,9 @@ class ProfileLogic extends GetxController {
       state.errorMessage = '';
       update();
 
-      final updatedProfile = ProfileModel(
-        id: state.profile!.id,
-        email: state.profile!.email,
-        username: state.usernameController.text.trim().isEmpty 
-            ? state.profile!.username 
-            : state.usernameController.text.trim(),
-        fullName: state.fullNameController.text.trim().isEmpty 
-            ? state.profile!.fullName 
-            : state.fullNameController.text.trim(),
-        bio: state.bioController.text.trim().isEmpty 
-            ? state.profile!.bio 
-            : state.bioController.text.trim(),
-        websiteUrl: state.websiteController.text.trim().isEmpty 
-            ? state.profile!.websiteUrl 
-            : state.websiteController.text.trim(),
-        location: state.locationController.text.trim().isEmpty 
-            ? state.profile!.location 
-            : state.locationController.text.trim(),
-        avatarUrl: state.profile!.avatarUrl,
-        createdAt: state.profile!.createdAt,
-        updatedAt: DateTime.now().toIso8601String(),
-      );
-
+      final updatedProfile = _buildUpdatedProfile();
       final result = await AuthService.to.updateUserProfile(updatedProfile);
+      
       if (result) {
         state.profile = updatedProfile;
         state.isEditing = false;
@@ -226,6 +206,28 @@ class ProfileLogic extends GetxController {
         update();
       }
     }
+  }
+
+  /// 构建更新后的用户资料对象
+  ProfileModel _buildUpdatedProfile() {
+    return ProfileModel(
+      id: state.profile!.id,
+      email: state.profile!.email,
+      username: _getUpdatedValue(state.usernameController.text, state.profile!.username),
+      fullName: _getUpdatedValue(state.fullNameController.text, state.profile!.fullName),
+      bio: _getUpdatedValue(state.bioController.text, state.profile!.bio),
+      websiteUrl: _getUpdatedValue(state.websiteController.text, state.profile!.websiteUrl),
+      location: _getUpdatedValue(state.locationController.text, state.profile!.location),
+      avatarUrl: state.profile!.avatarUrl,
+      createdAt: state.profile!.createdAt,
+      updatedAt: DateTime.now().toIso8601String(),
+    );
+  }
+
+  /// 获取更新后的值，如果新值为空则使用原值
+  String _getUpdatedValue(String newValue, String? originalValue) {
+    final trimmedValue = newValue.trim();
+    return trimmedValue.isEmpty ? (originalValue ?? '') : trimmedValue;
   }
 
   /// 刷新页面数据

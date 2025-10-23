@@ -28,10 +28,10 @@ class EditPage extends StatelessWidget {
   /// 构建应用栏 - Build App Bar
   PreferredSizeWidget _buildAppBar(EditLogic logic, EditState state) {
     return AppBar(
-      title: Text(
-        state.isNewPrompt.value ? '新建 Prompt' : '编辑 Prompt',
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-      ),
+      title: Obx(() => Text(
+            state.isNewPrompt.value ? '新建 Prompt' : '编辑 Prompt',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          )),
       actions: [
         // 预览模式切换 - Preview Mode Toggle
         IconButton(
@@ -45,19 +45,19 @@ class EditPage extends StatelessWidget {
 
         // 保存按钮 - Save Button
         Obx(() => IconButton(
-          icon: state.isSaving.value 
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  Icons.save,
-                  color: state.hasUnsavedChanges.value ? Colors.red : null,
-                ),
-          onPressed: state.isSaving.value ? null : logic.savePrompt,
-          tooltip: state.isSaving.value ? '保存中...' : '保存',
-        )),
+              icon: state.isSaving.value
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.save,
+                      color: state.hasUnsavedChanges.value ? Colors.red : null,
+                    ),
+              onPressed: state.isSaving.value ? null : logic.savePrompt,
+              tooltip: state.isSaving.value ? '保存中...' : '保存',
+            )),
 
         // 更多选项 - More Options
         PopupMenuButton<String>(
@@ -95,105 +95,153 @@ class EditPage extends StatelessWidget {
 
   /// 构建主体内容 - Build Body Content
   Widget _buildBody(EditLogic logic, EditState state) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final screenWidth = constraints.maxWidth;
-        final isMobile = screenWidth < 600;
-        final showRightPanel = screenWidth > 800;
-        
-        if (isMobile) {
-          // 移动端布局：使用 Stack 和滑动面板
-          return Stack(
+    return Obx(() {
+      // 显示加载状态 - Show loading state
+      if (state.isLoading.value) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // 主编辑区域
-              _buildMainEditArea(logic, state),
-              
-              // 滑动属性面板
-              Obx(() => AnimatedPositioned(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                bottom: state.isPropertiesPanelExpanded.value ? 0 : -400,
-                left: 0,
-                right: 0,
-                height: 400,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, -2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // 拖拽手柄
-                      Container(
-                        height: 48,
-                        child: Row(
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('正在加载数据...'),
+            ],
+          ),
+        );
+      }
+
+      // 显示错误状态 - Show error state
+      if (state.error.value.isNotEmpty) {
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+              const SizedBox(height: 16),
+              Text(
+                '加载失败',
+                style: TextStyle(fontSize: 18, color: Colors.red[700]),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                state.error.value,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => Get.back(),
+                child: const Text('返回'),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
+          final isMobile = screenWidth < 600;
+          final showRightPanel = screenWidth > 800;
+
+          if (isMobile) {
+            // 移动端布局：使用 Stack 和滑动面板
+            return Stack(
+              children: [
+                // 主编辑区域
+                _buildMainEditArea(logic, state),
+
+                // 滑动属性面板
+                Obx(() => AnimatedPositioned(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      bottom: state.isPropertiesPanelExpanded.value ? 0 : -400,
+                      left: 0,
+                      right: 0,
+                      height: 400,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, -2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
                           children: [
-                            const SizedBox(width: 16),
+                            // 拖拽手柄
                             Container(
-                              width: 40,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade300,
-                                borderRadius: BorderRadius.circular(2),
+                              height: 48,
+                              child: Row(
+                                children: [
+                                  const SizedBox(width: 16),
+                                  Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade300,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const Text(
+                                    '属性设置',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () => state
+                                        .isPropertiesPanelExpanded
+                                        .value = false,
+                                  ),
+                                ],
                               ),
                             ),
-                            const Spacer(),
-                            const Text(
-                              '属性设置',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              onPressed: () => state.isPropertiesPanelExpanded.value = false,
+                            // 属性面板内容
+                            Expanded(
+                              child: _buildPropertiesPanel(logic, state),
                             ),
                           ],
                         ),
                       ),
-                      // 属性面板内容
-                      Expanded(
-                        child: _buildPropertiesPanel(logic, state),
-                      ),
-                    ],
+                    )),
+              ],
+            );
+          }
+
+          // 桌面端布局：传统左右分栏
+          return Row(
+            children: [
+              // 主编辑区域 - Main Edit Area
+              Expanded(
+                flex: showRightPanel ? 3 : 1,
+                child: _buildMainEditArea(logic, state),
+              ),
+
+              // 右侧面板 - Right Panel
+              if (showRightPanel)
+                Container(
+                  width: (320.0).clamp(200.0, screenWidth * 0.3),
+                  decoration: BoxDecoration(
+                    border:
+                        Border(left: BorderSide(color: Colors.grey.shade300)),
                   ),
+                  child: _buildRightPanel(logic, state),
                 ),
-              )),
             ],
           );
-        }
-        
-        // 桌面端布局：传统左右分栏
-        return Row(
-          children: [
-            // 主编辑区域 - Main Edit Area
-            Expanded(
-              flex: showRightPanel ? 3 : 1,
-              child: _buildMainEditArea(logic, state),
-            ),
-
-            // 右侧面板 - Right Panel
-            if (showRightPanel)
-              Container(
-                width: (320.0).clamp(200.0, screenWidth * 0.3),
-                decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: Colors.grey.shade300)),
-                ),
-                child: _buildRightPanel(logic, state),
-              ),
-          ],
-        );
-      },
-    );
+        },
+      );
+    });
   }
 
   /// 构建主编辑区域 - Build Main Edit Area
@@ -256,7 +304,7 @@ class EditPage extends StatelessWidget {
   Widget _buildToolbar(EditLogic logic, EditState state) {
     return Obx(() {
       final isCollapsed = state.isToolbarCollapsed.value;
-      
+
       return AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         height: isCollapsed ? 48 : 96,
@@ -269,7 +317,7 @@ class EditPage extends StatelessWidget {
           builder: (context, constraints) {
             final screenWidth = constraints.maxWidth;
             final isMobile = screenWidth < 600;
-            
+
             if (isCollapsed) {
               // 折叠状态：只显示展开按钮和字数统计
               return Row(
@@ -297,7 +345,8 @@ class EditPage extends StatelessWidget {
                   const Spacer(),
                   // 字数统计 - Word Count
                   Obx(() => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(12),
@@ -310,7 +359,7 @@ class EditPage extends StatelessWidget {
                 ],
               );
             }
-            
+
             // 展开状态：显示完整工具栏
             return Column(
               children: [
@@ -349,7 +398,8 @@ class EditPage extends StatelessWidget {
                                 // 格式化按钮 - Format Buttons
                                 IconButton(
                                   icon: const Icon(Icons.format_bold),
-                                  onPressed: () => logic.insertFormat('**', '**'),
+                                  onPressed: () =>
+                                      logic.insertFormat('**', '**'),
                                   tooltip: '粗体',
                                 ),
                                 IconButton(
@@ -363,7 +413,7 @@ class EditPage extends StatelessWidget {
                                   tooltip: '代码',
                                 ),
                                 const VerticalDivider(),
-                                
+
                                 // 插入按钮 - Insert Buttons
                                 IconButton(
                                   icon: const Icon(Icons.link),
@@ -381,7 +431,7 @@ class EditPage extends StatelessWidget {
                                   tooltip: '插入表格',
                                 ),
                                 const VerticalDivider(),
-                                
+
                                 // 模板变量 - Template Variables
                                 IconButton(
                                   icon: const Icon(Icons.add_box),
@@ -395,7 +445,8 @@ class EditPage extends StatelessWidget {
                       ),
                       // 字数统计 - Word Count
                       Obx(() => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.grey.shade200,
                               borderRadius: BorderRadius.circular(12),
@@ -405,49 +456,50 @@ class EditPage extends StatelessWidget {
                               style: const TextStyle(fontSize: 12),
                             ),
                           )),
-                     ],
-                   ),
-                 ),
-                 
-                 // 第二行：移动端额外工具（可选）
-                 if (isMobile)
-                   SizedBox(
-                     height: 48,
-                     child: SingleChildScrollView(
-                       scrollDirection: Axis.horizontal,
-                       child: Row(
-                         children: [
-                           const SizedBox(width: 48), // 对齐折叠按钮
-                           TextButton.icon(
-                             icon: const Icon(Icons.undo, size: 18),
-                             label: const Text('撤销'),
-                             onPressed: logic.undo,
-                           ),
-                           TextButton.icon(
-                             icon: const Icon(Icons.redo, size: 18),
-                             label: const Text('重做'),
-                             onPressed: logic.redo,
-                           ),
-                           TextButton.icon(
-                             icon: const Icon(Icons.format_list_bulleted, size: 18),
-                             label: const Text('列表'),
-                             onPressed: () => logic.insertFormat('- ', ''),
-                           ),
-                           TextButton.icon(
-                             icon: const Icon(Icons.format_quote, size: 18),
-                             label: const Text('引用'),
-                             onPressed: () => logic.insertFormat('> ', ''),
-                           ),
-                         ],
-                       ),
-                     ),
-                   ),
-               ],
-             );
-           },
-         ),
-       );
-     });
+                    ],
+                  ),
+                ),
+
+                // 第二行：移动端额外工具（可选）
+                if (isMobile)
+                  SizedBox(
+                    height: 48,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 48), // 对齐折叠按钮
+                          TextButton.icon(
+                            icon: const Icon(Icons.undo, size: 18),
+                            label: const Text('撤销'),
+                            onPressed: logic.undo,
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.redo, size: 18),
+                            label: const Text('重做'),
+                            onPressed: logic.redo,
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.format_list_bulleted,
+                                size: 18),
+                            label: const Text('列表'),
+                            onPressed: () => logic.insertFormat('- ', ''),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.format_quote, size: 18),
+                            label: const Text('引用'),
+                            onPressed: () => logic.insertFormat('> ', ''),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+    });
   }
 
   /// 构建右侧面板 - Build Right Panel
@@ -489,48 +541,58 @@ class EditPage extends StatelessWidget {
         children: [
           // 标题 - Title
           Obx(() => TextField(
-            controller: state.titleController,
-            decoration: InputDecoration(
-              labelText: '标题 *',
-              hintText: '输入 Prompt 标题',
-              border: const OutlineInputBorder(),
-              errorText: state.titleError.value.isEmpty ? null : state.titleError.value,
-              errorBorder: state.titleError.value.isEmpty ? null : const OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.red),
-              ),
-            ),
-            onChanged: logic.onTitleChanged,
-          )),
+                controller: state.titleController,
+                decoration: InputDecoration(
+                  labelText: '标题 *',
+                  hintText: '输入 Prompt 标题',
+                  border: const OutlineInputBorder(),
+                  errorText: state.titleError.value.isEmpty
+                      ? null
+                      : state.titleError.value,
+                  errorBorder: state.titleError.value.isEmpty
+                      ? null
+                      : const OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.red),
+                        ),
+                ),
+                onChanged: logic.onTitleChanged,
+              )),
 
           const SizedBox(height: 16),
 
           // 描述 - Description
           Obx(() => TextField(
-            controller: state.descriptionController,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: '描述 *',
-              hintText: '输入 Prompt 描述',
-              border: const OutlineInputBorder(),
-              errorText: state.descriptionError.value.isEmpty ? null : state.descriptionError.value,
-              errorBorder: state.descriptionError.value.isEmpty ? null : const OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.red),
-              ),
-            ),
-            onChanged: logic.onDescriptionChanged,
-          )),
+                controller: state.descriptionController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: '描述 *',
+                  hintText: '输入 Prompt 描述',
+                  border: const OutlineInputBorder(),
+                  errorText: state.descriptionError.value.isEmpty
+                      ? null
+                      : state.descriptionError.value,
+                  errorBorder: state.descriptionError.value.isEmpty
+                      ? null
+                      : const OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.red),
+                        ),
+                ),
+                onChanged: logic.onDescriptionChanged,
+              )),
 
           const SizedBox(height: 16),
 
           // 分类 - Category
           Obx(() => DropdownButtonFormField<String>(
-                value: state.selectedCategory.value.isEmpty
+                value: state.selectedCategory.value.isEmpty || 
+                       !state.categories.contains(state.selectedCategory.value)
                     ? null
                     : state.selectedCategory.value,
                 decoration: const InputDecoration(
                   labelText: '分类',
                   border: OutlineInputBorder(),
                 ),
+                hint: const Text('请选择分类'),
                 items: state.categories
                     .map((category) => DropdownMenuItem(
                           value: category,
@@ -538,7 +600,7 @@ class EditPage extends StatelessWidget {
                         ))
                     .toList(),
                 onChanged: logic.onCategoryChanged,
-                  )),
+              )),
 
           const SizedBox(height: 16),
 
@@ -687,20 +749,20 @@ class EditPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                 children: [
-                   const Text('当前版本: ',
-                       style: TextStyle(fontWeight: FontWeight.w500)),
-                   Obx(() => Text('v${state.currentVersion.value}')),
-                 ],
-               ),
-               const SizedBox(height: 8),
-               Row(
-                 children: [
-                   const Text('总版本数: ',
-                       style: TextStyle(fontWeight: FontWeight.w500)),
-                   Obx(() => Text('${state.totalVersions.value}')),
-                 ],
-               ),
+                children: [
+                  const Text('当前版本: ',
+                      style: TextStyle(fontWeight: FontWeight.w500)),
+                  Obx(() => Text('v${state.currentVersion.value}')),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Text('总版本数: ',
+                      style: TextStyle(fontWeight: FontWeight.w500)),
+                  Obx(() => Text('${state.totalVersions.value}')),
+                ],
+              ),
             ],
           ),
         ),
@@ -739,7 +801,7 @@ class EditPage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = constraints.maxWidth;
-        
+
         // 移动端显示底部工具栏 - Show bottom toolbar on mobile
         if (screenWidth <= 800) {
           return BottomAppBar(
@@ -767,7 +829,8 @@ class EditPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Obx(() => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.grey.shade200,
                               borderRadius: BorderRadius.circular(12),

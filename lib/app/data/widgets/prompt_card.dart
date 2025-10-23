@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/prompt_model.dart';
+import '../../core/utils/uuid_util.dart';
 
 /// Prompt 卡片组件 - Prompt Card Component
 /// 用于显示 Prompt 的基本信息，支持列表和网格两种布局模式
@@ -31,6 +32,13 @@ class PromptCard extends StatelessWidget {
     this.isSelectionMode = false, // 添加选择模式参数 - Add selection mode parameter
     this.onSelectionChanged,
   });
+
+  /// 判断是否为默认数据 - Check if it's default data
+  bool _isDefaultData() {
+    // 使用统一的UUID工具类检查系统ID
+    return UuidUtil.isSystemId(prompt.userId) || 
+           prompt.metadata['isDefault'] == true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,14 +182,16 @@ class PromptCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: ListTile(
-                  leading: Icon(Icons.delete, size: 20, color: Colors.red),
-                  title: Text('删除', style: TextStyle(color: Colors.red)),
-                  contentPadding: EdgeInsets.zero,
+              // 只有非默认数据才显示删除选项
+              if (!_isDefaultData())
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    leading: Icon(Icons.delete, size: 20, color: Colors.red),
+                    title: Text('删除', style: TextStyle(color: Colors.red)),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
             ],
             child: const Icon(Icons.more_vert, color: Colors.grey),
           ),
@@ -213,37 +223,39 @@ class PromptCard extends StatelessWidget {
             ),
             const Spacer(),
             if (!isSelected)
-              PopupMenuButton<String>(
-                onSelected: _handleMenuAction,
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: ListTile(
-                      leading: Icon(Icons.edit, size: 20),
-                      title: Text('编辑'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'duplicate',
-                    child: ListTile(
-                      leading: Icon(Icons.copy, size: 20),
-                      title: Text('复制'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: ListTile(
-                      leading: Icon(Icons.delete, size: 20, color: Colors.red),
-                      title: Text('删除', style: TextStyle(color: Colors.red)),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ],
-                child:
-                    const Icon(Icons.more_vert, color: Colors.grey, size: 20),
-              ),
+               PopupMenuButton<String>(
+                 onSelected: _handleMenuAction,
+                 itemBuilder: (context) => [
+                   const PopupMenuItem(
+                     value: 'edit',
+                     child: ListTile(
+                       leading: Icon(Icons.edit, size: 20),
+                       title: Text('编辑'),
+                       contentPadding: EdgeInsets.zero,
+                     ),
+                   ),
+                   const PopupMenuItem(
+                     value: 'duplicate',
+                     child: ListTile(
+                       leading: Icon(Icons.copy, size: 20),
+                       title: Text('复制'),
+                       contentPadding: EdgeInsets.zero,
+                     ),
+                   ),
+                   // 只有非默认数据才显示删除选项
+                   if (!_isDefaultData())
+                     const PopupMenuItem(
+                       value: 'delete',
+                       child: ListTile(
+                         leading: Icon(Icons.delete, size: 20, color: Colors.red),
+                         title: Text('删除', style: TextStyle(color: Colors.red)),
+                         contentPadding: EdgeInsets.zero,
+                       ),
+                     ),
+                 ],
+                 child:
+                     const Icon(Icons.more_vert, color: Colors.grey, size: 20),
+               ),
           ],
         ),
 

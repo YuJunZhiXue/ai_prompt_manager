@@ -19,7 +19,7 @@ class DetailPage extends StatelessWidget {
       backgroundColor: Colors.grey[50],
       appBar: _buildAppBar(logic, state),
       body: _buildBody(logic, state),
-      floatingActionButton: _buildFloatingActionButton(logic, state),
+      // floatingActionButton: _buildFloatingActionButton(logic, state),
     );
   }
 
@@ -29,35 +29,70 @@ class DetailPage extends StatelessWidget {
       elevation: 0,
       backgroundColor: Colors.white,
       foregroundColor: Colors.black87,
-      title: Obx(() => Text(
-        state.prompt.value?.title ?? '详情',
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
-      )),
+      title: Obx(() => Row(
+            children: [
+              Text(
+                state.prompt.value?.title ?? '详情',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              // 预览模式标识 - Preview Mode Indicator
+              if (state.isPreviewMode.value)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.blue[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '预览',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue[700],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+            ],
+          )),
       actions: [
+        // 预览模式切换按钮 - Preview Mode Toggle Button
+        Obx(() => IconButton(
+              icon: Icon(
+                state.isPreviewMode.value
+                    ? Icons.visibility
+                    : Icons.visibility_off,
+                color:
+                    state.isPreviewMode.value ? Colors.blue : Colors.grey[600],
+              ),
+              onPressed: logic.togglePreviewMode,
+              tooltip: state.isPreviewMode.value ? '退出预览' : '进入预览',
+            )),
         // 收藏按钮 - Favorite Button
         Obx(() => IconButton(
-          icon: Icon(
-            state.prompt.value?.getIsFavorite() == true
-              ? Icons.favorite
-              : Icons.favorite_border,
-          color: state.prompt.value?.getIsFavorite() == true 
-                ? Colors.red 
-                : Colors.grey[600],
-          ),
-          onPressed: logic.toggleFavorite,
-          tooltip: '收藏',
-        )),
-        
+              icon: Icon(
+                state.prompt.value?.getIsFavorite() == true
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                color: state.prompt.value?.getIsFavorite() == true
+                    ? Colors.red
+                    : Colors.grey[600],
+              ),
+              onPressed: logic.toggleFavorite,
+              tooltip: '收藏',
+            )),
+
         // 分享按钮 - Share Button
         IconButton(
           icon: Icon(Icons.share, color: Colors.grey[600]),
           onPressed: logic.sharePrompt,
           tooltip: '分享',
         ),
-        
+
         // 更多操作 - More Actions
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: Colors.grey[600]),
@@ -130,22 +165,22 @@ class DetailPage extends StatelessWidget {
             // 基本信息卡片 - Basic Info Card
             _buildBasicInfoCard(logic, state),
             const SizedBox(height: 16),
-            
+
             // 内容卡片 - Content Card
             _buildContentCard(logic, state),
             const SizedBox(height: 16),
-            
+
             // 模板变量卡片 - Template Variables Card
             if (state.prompt.value!.getHasTemplateVariables())
               _buildTemplateVariablesCard(logic, state),
-            
+
             if (state.prompt.value!.getHasTemplateVariables())
               const SizedBox(height: 16),
-            
+
             // 统计信息卡片 - Statistics Card
             _buildStatisticsCard(logic, state),
             const SizedBox(height: 16),
-            
+
             // 版本信息卡片 - Version Info Card
             _buildVersionInfoCard(logic, state),
             const SizedBox(height: 80), // 为浮动按钮留出空间
@@ -183,11 +218,11 @@ class DetailPage extends StatelessWidget {
               color: Colors.grey[500],
             ),
           ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Get.back(),
-            child: const Text('返回'),
-          ),
+          // const SizedBox(height: 24),
+          // ElevatedButton(
+          //   onPressed: () => Get.back(),
+          //   child: const Text('返回'),
+          // ),
         ],
       ),
     );
@@ -196,7 +231,7 @@ class DetailPage extends StatelessWidget {
   /// 构建基本信息卡片 - Build Basic Info Card
   Widget _buildBasicInfoCard(DetailLogic logic, DetailState state) {
     final prompt = state.prompt.value!;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -214,7 +249,7 @@ class DetailPage extends StatelessWidget {
                 color: Colors.black87,
               ),
             ),
-            
+
             if (prompt.description.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -226,9 +261,9 @@ class DetailPage extends StatelessWidget {
                 ),
               ),
             ],
-            
+
             const SizedBox(height: 16),
-            
+
             // 标签和分类 - Tags and Category
             Wrap(
               spacing: 8,
@@ -236,7 +271,8 @@ class DetailPage extends StatelessWidget {
               children: [
                 // 分类标签 - Category Tag
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.blue[100],
                     borderRadius: BorderRadius.circular(16),
@@ -257,10 +293,11 @@ class DetailPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 // 格式标签 - Format Tag
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.green[100],
                     borderRadius: BorderRadius.circular(16),
@@ -268,7 +305,8 @@ class DetailPage extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.description, size: 14, color: Colors.green[700]),
+                      Icon(Icons.description,
+                          size: 14, color: Colors.green[700]),
                       const SizedBox(width: 4),
                       Text(
                         prompt.getFormat().toUpperCase(),
@@ -281,23 +319,24 @@ class DetailPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 // 用户标签 - User Tags
                 ...prompt.tags.map((tag) => Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    tag,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[700],
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                )),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )),
               ],
             ),
           ],
@@ -309,7 +348,7 @@ class DetailPage extends StatelessWidget {
   /// 构建内容卡片 - Build Content Card
   Widget _buildContentCard(DetailLogic logic, DetailState state) {
     final prompt = state.prompt.value!;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -331,38 +370,40 @@ class DetailPage extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                
+
                 // 复制按钮 - Copy Button
                 IconButton(
                   icon: const Icon(Icons.copy, size: 18),
                   onPressed: () => logic.copyContent(),
                   tooltip: '复制内容',
                 ),
-                
+
                 // 预览/编辑切换 - Preview/Edit Toggle
                 Obx(() => IconButton(
-                  icon: Icon(
-                    state.isPreviewMode.value ? Icons.edit : Icons.visibility,
-                    size: 18,
-                  ),
-                  onPressed: logic.togglePreviewMode,
-                  tooltip: state.isPreviewMode.value ? '编辑模式' : '预览模式',
-                )),
+                      icon: Icon(
+                        state.isPreviewMode.value
+                            ? Icons.edit
+                            : Icons.visibility,
+                        size: 18,
+                      ),
+                      onPressed: logic.togglePreviewMode,
+                      tooltip: state.isPreviewMode.value ? '编辑模式' : '预览模式',
+                    )),
               ],
             ),
           ),
-          
+
           const Divider(height: 1),
-          
+
           // 内容区域 - Content Area
           Obx(() => Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 200),
-            padding: const EdgeInsets.all(16),
-            child: state.isPreviewMode.value
-                ? _buildPreviewContent(prompt.content)
-                : _buildRawContent(prompt.content),
-          )),
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 200),
+                padding: const EdgeInsets.all(16),
+                child: state.isPreviewMode.value
+                    ? _buildPreviewContent(prompt.content)
+                    : _buildRawContent(prompt.content),
+              )),
         ],
       ),
     );
@@ -411,7 +452,7 @@ class DetailPage extends StatelessWidget {
   /// 构建模板变量卡片 - Build Template Variables Card
   Widget _buildTemplateVariablesCard(DetailLogic logic, DetailState state) {
     final prompt = state.prompt.value!;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -443,9 +484,9 @@ class DetailPage extends StatelessWidget {
               ],
             ),
           ),
-          
+
           const Divider(height: 1),
-          
+
           // 变量列表 - Variables List
           ListView.separated(
             shrinkWrap: true,
@@ -459,13 +500,17 @@ class DetailPage extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: variable.isRequired ? Colors.red[100] : Colors.grey[200],
+                    color: variable.isRequired
+                        ? Colors.red[100]
+                        : Colors.grey[200],
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     variable.isRequired ? Icons.star : Icons.code,
                     size: 16,
-                    color: variable.isRequired ? Colors.red[700] : Colors.grey[600],
+                    color: variable.isRequired
+                        ? Colors.red[700]
+                        : Colors.grey[600],
                   ),
                 ),
                 title: Text(
@@ -495,7 +540,8 @@ class DetailPage extends StatelessWidget {
                   children: [
                     if (variable.isRequired)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: Colors.red[100],
                           borderRadius: BorderRadius.circular(4),
@@ -530,7 +576,7 @@ class DetailPage extends StatelessWidget {
   /// 构建统计信息卡片 - Build Statistics Card
   Widget _buildStatisticsCard(DetailLogic logic, DetailState state) {
     final prompt = state.prompt.value!;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -553,9 +599,9 @@ class DetailPage extends StatelessWidget {
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // 统计数据网格 - Statistics Grid
             GridView.count(
               shrinkWrap: true,
@@ -565,10 +611,14 @@ class DetailPage extends StatelessWidget {
               crossAxisSpacing: 16,
               mainAxisSpacing: 12,
               children: [
-                _buildStatItem('字符数', '${prompt.getContentLength()}', Icons.text_fields),
-                _buildStatItem('单词数', '${prompt.getWordCount()}', Icons.format_quote),
-                _buildStatItem('行数', '${prompt.getLineCount()}', Icons.format_list_numbered),
-                _buildStatItem('使用次数', '${prompt.usageCount}', Icons.play_arrow),
+                _buildStatItem(
+                    '字符数', '${prompt.getContentLength()}', Icons.text_fields),
+                _buildStatItem(
+                    '单词数', '${prompt.getWordCount()}', Icons.format_quote),
+                _buildStatItem('行数', '${prompt.getLineCount()}',
+                    Icons.format_list_numbered),
+                _buildStatItem(
+                    '使用次数', '${prompt.usageCount}', Icons.play_arrow),
               ],
             ),
           ],
@@ -621,7 +671,7 @@ class DetailPage extends StatelessWidget {
   /// 构建版本信息卡片 - Build Version Info Card
   Widget _buildVersionInfoCard(DetailLogic logic, DetailState state) {
     final prompt = state.prompt.value!;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -644,14 +694,14 @@ class DetailPage extends StatelessWidget {
                 ),
                 const Spacer(),
                 TextButton(
-                  onPressed: logic.viewVersionHistory,
+                  onPressed: () => logic.viewVersionHistory(),
                   child: const Text('查看历史'),
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // 版本详情 - Version Details
             Row(
               children: [
@@ -672,28 +722,28 @@ class DetailPage extends StatelessWidget {
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 12),
-            
+
             Row(
-                  children: [
-                    Expanded(
-                      child: _buildVersionDetailItem(
-                        '最后更新',
-                        _formatDate(prompt.updatedAt),
-                        Icons.update,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Obx(() => _buildVersionDetailItem(
+              children: [
+                Expanded(
+                  child: _buildVersionDetailItem(
+                    '最后更新',
+                    _formatDate(prompt.updatedAt),
+                    Icons.update,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Obx(() => _buildVersionDetailItem(
                         '版本数量',
                         '${state.versions.length}',
                         Icons.layers,
                       )),
-                    ),
-                  ],
                 ),
+              ],
+            ),
           ],
         ),
       ),
@@ -739,22 +789,22 @@ class DetailPage extends StatelessWidget {
     );
   }
 
-  /// 构建浮动操作按钮 - Build Floating Action Button
-  Widget _buildFloatingActionButton(DetailLogic logic, DetailState state) {
-    return Obx(() => FloatingActionButton.extended(
-      onPressed: state.prompt.value != null ? logic.usePrompt : null,
-      icon: const Icon(Icons.play_arrow),
-      label: const Text('使用 Prompt'),
-      backgroundColor: Colors.blue,
-      foregroundColor: Colors.white,
-    ));
-  }
+  // /// 构建浮动操作按钮 - Build Floating Action Button
+  // Widget _buildFloatingActionButton(DetailLogic logic, DetailState state) {
+  //   return Obx(() => FloatingActionButton.extended(
+  //     onPressed: state.prompt.value != null ? logic.usePrompt : null,
+  //     icon: const Icon(Icons.play_arrow),
+  //     label: const Text('使用 Prompt'),
+  //     backgroundColor: Colors.blue,
+  //     foregroundColor: Colors.white,
+  //   ));
+  // }
 
   /// 格式化日期 - Format Date
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date);
-    
+
     if (difference.inDays > 0) {
       return '${difference.inDays} 天前';
     } else if (difference.inHours > 0) {

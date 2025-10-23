@@ -9,7 +9,19 @@ import 'logger_service.dart';
 /// 负责管理应用的键值对设置存储
 /// Manages key-value pair settings storage for the application
 class PreferencesService extends GetxService {
-  static PreferencesService get to => Get.find();
+  static PreferencesService? _instance;
+  
+  /// 获取单例实例 - Get singleton instance
+  static PreferencesService get to {
+    _instance ??= PreferencesService._internal();
+    return _instance!;
+  }
+  
+  /// 私有构造函数 - Private constructor
+  PreferencesService._internal();
+  
+  /// 工厂构造函数 - Factory constructor
+  factory PreferencesService() => to;
 
   // 存储文件路径 - Storage file path
   late String _preferencesFilePath;

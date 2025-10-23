@@ -73,7 +73,7 @@ class SplashView extends StatelessWidget {
                     const SizedBox(height: 48),
 
                     // 加载指示器 - Loading Indicator
-                    SizedBox(
+                    const SizedBox(
                       width: 40,
                       height: 40,
                       child: CircularProgressIndicator(

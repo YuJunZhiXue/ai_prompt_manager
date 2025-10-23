@@ -10,7 +10,19 @@ import 'logger_service.dart';
 /// 存储服务 - Storage Service
 /// 负责管理本地文件存储，支持多种格式和版本管理
 class StorageService extends GetxService {
-  static StorageService get to => Get.find();
+  static StorageService? _instance;
+  
+  /// 获取单例实例 - Get singleton instance
+  static StorageService get to {
+    _instance ??= StorageService._internal();
+    return _instance!;
+  }
+  
+  /// 私有构造函数 - Private constructor
+  StorageService._internal();
+  
+  /// 工厂构造函数 - Factory constructor
+  factory StorageService() => to;
 
   // 存储路径 - Storage Paths
   late String _appDataPath;

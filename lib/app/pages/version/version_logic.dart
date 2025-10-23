@@ -2,38 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'version_state.dart';
 import '../../data/services/prompt_service.dart';
+import '../../core/utils/logger_util.dart';
 
 /// 版本管理逻辑控制器 - Version Management Logic Controller
 /// 处理版本历史的业务逻辑，包括版本对比、回滚、导出等功能
 class VersionLogic extends GetxController {
-  final VersionState state = VersionState();
+  // 服务实例定义 - Service instances definition
   final PromptService _promptService = PromptService.to;
   
-  String? _promptId;
+  final VersionState state = VersionState();
 
   @override
   void onInit() {
     super.onInit();
-    _promptId = Get.parameters['id'];
+    state.promptId = Get.parameters['id'];
     _initializeData();
   }
 
   /// 初始化数据 - Initialize Data
   void _initializeData() {
-    if (_promptId != null) {
+    if (state.promptId != null) {
       loadVersionHistory();
     }
   }
 
   /// 加载版本历史 - Load Version History
   Future<void> loadVersionHistory() async {
-    if (_promptId == null) return;
+    if (state.promptId == null) return;
     
     try {
       state.isLoading = true;
       
       // 从Supabase获取版本历史数据
-      final versions = await _getVersionsFromSupabase(_promptId!);
+      final versions = await _getVersionsFromSupabase(state.promptId!);
       state.versions = versions;
       state.filteredVersions = List.from(versions);
       
@@ -80,7 +81,7 @@ class VersionLogic extends GetxController {
         );
       }).toList();
     } catch (e) {
-      print('从Supabase获取版本失败: $e');
+      LoggerUtil.error('Failed to get versions from Supabase', tag: 'VersionLogic', error: e);
       return [];
     }
   }
@@ -841,7 +842,7 @@ class VersionLogic extends GetxController {
   /// 回滚到指定版本 - Rollback to Specific Version
   Future<void> rollbackToVersion(String versionId) async {
     try {
-      if (_promptId == null) return;
+      if (state.promptId == null) return;
       
       final version = state.versions.firstWhere((v) => v.id == versionId);
       
@@ -866,7 +867,7 @@ class VersionLogic extends GetxController {
       if (confirmed != true) return;
 
       // 执行回滚操作
-      final success = await _promptService.rollbackToVersion(_promptId!, version.versionNumber);
+      final success = await _promptService.rollbackToVersion(state.promptId!, version.versionNumber);
       
       if (success) {
         Get.snackbar(

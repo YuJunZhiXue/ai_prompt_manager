@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:get/get.dart';
 import '../../core/config/supabase_config.dart';
+import '../../core/utils/logger_util.dart';
 
 /// Supabase 服务类
 /// 负责初始化 Supabase 客户端并提供全局访问
@@ -16,9 +17,9 @@ class SupabaseService extends GetxService {
         debug: true, // 开发环境启用调试模式
       );
       _client = Supabase.instance.client;
-      print('✅ Supabase 初始化成功');
+      LoggerUtil.info('Supabase initialized successfully', tag: 'SupabaseService');
     } catch (e) {
-      print('❌ Supabase 初始化失败: $e');
+      LoggerUtil.error('Supabase initialization failed', tag: 'SupabaseService', error: e);
       rethrow;
     }
   }

@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 
 import 'home_state.dart';
 import '../../data/models/prompt_model.dart';
@@ -11,6 +12,7 @@ import '../../data/services/prompt_service.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/widgets/advanced_search_dialog.dart';
 import '../../core/enums/app_enums.dart';
+import '../../core/utils/logger_util.dart';
 import '../../routes/app_pages.dart';
 
 /// 主页逻辑控制器 - Home Logic Controller
@@ -18,8 +20,12 @@ import '../../routes/app_pages.dart';
 /// This class contains all business logic for the home page
 /// 此类包含主页的所有业务逻辑，不定义状态变量
 class HomeLogic extends GetxController {
+  // 服务实例定义 - Service instances definition
+  final FileService _fileService = FileService.to;
+  final PromptService _promptService = PromptService.to;
+  final AuthService _authService = AuthService.to;
+  
   final HomeState state = HomeState();
-  final FileService _fileService = Get.find<FileService>();
 
   @override
   void onInit() {
@@ -95,7 +101,7 @@ class HomeLogic extends GetxController {
           Get.snackbar('提示', '已从本地缓存加载数据');
         }
       } catch (localError) {
-        print('本地加载也失败: $localError');
+        LoggerUtil.error('Local loading also failed', tag: 'HomeLogic', error: localError);
       }
     } finally {
       // 清除加载状态 - Clear loading state
@@ -545,17 +551,64 @@ class HomeLogic extends GetxController {
     update();
   }
 
-  /// 创建新Prompt - Create new prompt
+  /// 新建Prompt - Create new prompt
   /// Navigates to prompt creation page
   /// 导航到Prompt创建页面
-  void createNewPrompt() async {
-    // 使用GetX路由导航到编辑页面 - Use GetX routing to navigate to edit page
+  void createPrompt() async {
+    // 导航到编辑页面创建新的Prompt - Navigate to edit page to create new prompt
     final result = await Get.toNamed(Routes.edit);
     
-    // 如果编辑页面返回了保存的Prompt，刷新列表并显示
+    // 如果创建页面返回了新的Prompt，立即刷新列表并显示成功提示
     if (result != null && result is PromptModel) {
-      await refreshData(); // 刷新数据列表
-      Get.snackbar('成功', '新 Prompt "${result.title}" 已创建');
+      await refreshData(); // 立即刷新数据列表
+      
+      // 显示创建成功提示 - Show creation success notification
+      Get.snackbar(
+        '创建成功', 
+        '新 Prompt "${result.title}" 已创建并添加到列表中',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.green[100],
+        colorText: Colors.green[800],
+        duration: const Duration(seconds: 3),
+      );
+    }
+  }
+
+  /// 创建新Prompt的简化方法 - Simplified method for creating new prompt
+  /// 为了保持与UI的兼容性，提供一个简化的方法名
+  /// This method provides a simplified name for UI compatibility
+  void createNewPrompt() async {
+    try {
+      // 导航到编辑页面创建新的Prompt
+      final result = await Get.toNamed(Routes.edit, arguments: {
+        'promptId': null,
+        'prompt': null, // 新建时不传递Prompt对象
+      });
+      
+      // 如果创建页面返回了新的Prompt，立即刷新列表并显示成功提示
+      if (result != null && result is PromptModel) {
+        await refreshData(); // 立即刷新数据列表
+        
+        // 显示创建成功提示 - Show creation success notification
+        Get.snackbar(
+          '创建成功', 
+          'Prompt "${result.title}" 已创建',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.green[100],
+          colorText: Colors.green[800],
+          duration: const Duration(seconds: 3),
+        );
+      }
+    } catch (e) {
+      // 添加错误处理和友好提示 - Add error handling and friendly notification
+      Get.snackbar(
+        '创建失败',
+        '无法创建新的Prompt：${e.toString()}',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.red[800],
+        duration: const Duration(seconds: 3),
+      );
     }
   }
 
@@ -563,13 +616,43 @@ class HomeLogic extends GetxController {
   /// Navigates to prompt editing page
   /// 导航到Prompt编辑页面
   void editPrompt(String promptId) async {
-    // 使用GetX路由导航到编辑页面，传递Prompt ID - Navigate to edit page with prompt ID
-    final result = await Get.toNamed(Routes.edit, arguments: {'promptId': promptId});
-    
-    // 如果编辑页面返回了更新的Prompt，刷新列表并显示
-    if (result != null && result is PromptModel) {
-      await refreshData(); // 刷新数据列表
-      Get.snackbar('成功', 'Prompt "${result.title}" 已更新');
+    try {
+      // 查找要编辑的Prompt对象 - Find the prompt object to edit
+      final promptToEdit = state.prompts.firstWhere(
+        (prompt) => prompt.id == promptId,
+        orElse: () => throw Exception('未找到指定的Prompt'),
+      );
+      
+      // 使用GetX路由导航到编辑页面，传递完整的Prompt对象 - Navigate to edit page with complete prompt object
+      final result = await Get.toNamed(Routes.edit, arguments: {
+        'promptId': promptId,
+        'prompt': promptToEdit, // 传递完整的Prompt对象确保数据完整性
+      });
+      
+      // 如果编辑页面返回了更新的Prompt，立即刷新列表并显示成功提示
+      if (result != null && result is PromptModel) {
+        await refreshData(); // 立即刷新数据列表
+        
+        // 显示更新成功提示 - Show update success notification
+        Get.snackbar(
+          '更新成功', 
+          'Prompt "${result.title}" 已更新',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.green[100],
+          colorText: Colors.green[800],
+          duration: const Duration(seconds: 3),
+        );
+      }
+    } catch (e) {
+      // 添加错误处理和友好提示 - Add error handling and friendly notification
+      Get.snackbar(
+        '编辑失败',
+        '无法编辑该Prompt：${e.toString()}',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.red[800],
+        duration: const Duration(seconds: 3),
+      );
     }
   }
 
@@ -577,8 +660,8 @@ class HomeLogic extends GetxController {
   /// Navigates to prompt detail page
   /// 导航到Prompt详情页面
   void viewPromptDetail(String promptId) {
-    // 使用GetX路由导航到详情页面 - Use GetX routing to navigate to detail page
-    Get.toNamed(Routes.detail, arguments: {'promptId': promptId});
+    // 导航到专门的详情页面 - Navigate to dedicated detail page
+    Get.toNamed(Routes.detail, parameters: {'id': promptId});
   }
 
   /// 刷新数据 - Refresh data

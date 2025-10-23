@@ -5,10 +5,22 @@ import 'logger_service.dart';
 /// API 服务 - API Service
 /// 负责处理所有网络请求和 API 调用
 class ApiService extends GetxService {
-  static ApiService get to => Get.find();
+  static ApiService? _instance;
+
+  /// 私有构造函数 - Private constructor
+  ApiService._internal();
+
+  /// 获取单例实例 - Get singleton instance
+  static ApiService get to {
+    _instance ??= ApiService._internal();
+    return _instance!;
+  }
+
+  /// 工厂构造函数 - Factory constructor
+  factory ApiService() => to;
 
   late dio.Dio _dio;
-  
+
   // API 基础配置 - API Base Configuration
   static const String baseUrl = 'https://api.example.com';
   static const int connectTimeout = 30000;
@@ -41,7 +53,8 @@ class ApiService extends GetxService {
           handler.next(options);
         },
         onResponse: (response, handler) {
-          LoggerService.info('API 响应: ${response.statusCode} ${response.requestOptions.path}');
+          LoggerService.info(
+              'API 响应: ${response.statusCode} ${response.requestOptions.path}');
           handler.next(response);
         },
         onError: (error, handler) {
@@ -125,7 +138,8 @@ class ApiService extends GetxService {
         options: options,
       );
     } catch (e) {
-      LoggerService.error('DELETE 请求失败 - DELETE request failed: $path', error: e);
+      LoggerService.error('DELETE 请求失败 - DELETE request failed: $path',
+          error: e);
       rethrow;
     }
   }

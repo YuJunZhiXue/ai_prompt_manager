@@ -20,7 +20,7 @@ class SortMenu extends StatelessWidget {
       tooltip: '排序',
       onSelected: onSortChanged,
       itemBuilder: (context) => [
-        _buildMenuItem(
+        _buildMenuItem(                   
           context,
           SortType.updatedDesc,
           '最近更新',

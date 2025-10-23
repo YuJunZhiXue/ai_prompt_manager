@@ -10,6 +10,20 @@ import '../models/tag_model.dart';
 /// 文件系统服务 - File System Service
 /// 负责所有文件操作，包括 Prompt 的增删改查、版本管理等
 class FileService extends GetxService {
+  static FileService? _instance;
+  
+  /// 获取单例实例 - Get singleton instance
+  static FileService get to {
+    _instance ??= FileService._internal();
+    return _instance!;
+  }
+  
+  /// 私有构造函数 - Private constructor
+  FileService._internal();
+  
+  /// 工厂构造函数 - Factory constructor
+  factory FileService() => to;
+  
   static const String _promptsFolder = 'prompts';
   static const String _versionsFolder = 'versions';
   static const String _tagsFolder = 'tags';

@@ -24,13 +24,15 @@ class ApiRepository extends GetxService {
         '/prompts',
         data: prompt.toJson(),
       );
-      
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        LoggerService.info('Prompt 同步成功 - Prompt synced successfully: ${prompt.title}');
+        LoggerService.info(
+            'Prompt 同步成功 - Prompt synced successfully: ${prompt.title}');
         return true;
       }
-      
-      LoggerService.warning('Prompt 同步失败 - Prompt sync failed: ${response.statusCode}');
+
+      LoggerService.warning(
+          'Prompt 同步失败 - Prompt sync failed: ${response.statusCode}');
       return false;
     } catch (e) {
       LoggerService.error('Prompt 同步异常 - Prompt sync exception', error: e);
@@ -50,7 +52,7 @@ class ApiRepository extends GetxService {
         'page': page,
         'limit': limit,
       };
-      
+
       if (category != null) queryParams['category'] = category;
       if (tags != null && tags.isNotEmpty) queryParams['tags'] = tags.join(',');
 
@@ -62,16 +64,18 @@ class ApiRepository extends GetxService {
       if (response.statusCode == 200) {
         final data = response.data.data as Map<String, dynamic>;
         final promptsData = data['prompts'] as List<dynamic>;
-        
+
         final prompts = promptsData
             .map((json) => PromptModel.fromJson(json as Map<String, dynamic>))
             .toList();
-            
-        LoggerService.info('从服务器获取 ${prompts.length} 个 Prompts - Retrieved ${prompts.length} prompts from server');
+
+        LoggerService.info(
+            '从服务器获取 ${prompts.length} 个 Prompts - Retrieved ${prompts.length} prompts from server');
         return prompts;
       }
-      
-      LoggerService.warning('获取 Prompts 失败 - Failed to get prompts: ${response.statusCode}');
+
+      LoggerService.warning(
+          '获取 Prompts 失败 - Failed to get prompts: ${response.statusCode}');
       return [];
     } catch (e) {
       LoggerService.error('获取 Prompts 异常 - Get prompts exception', error: e);
@@ -86,13 +90,15 @@ class ApiRepository extends GetxService {
         '/prompts/${prompt.id}',
         data: prompt.toJson(),
       );
-      
+
       if (response.statusCode == 200) {
-        LoggerService.info('Prompt 更新成功 - Prompt updated successfully: ${prompt.title}');
+        LoggerService.info(
+            'Prompt 更新成功 - Prompt updated successfully: ${prompt.title}');
         return true;
       }
-      
-      LoggerService.warning('Prompt 更新失败 - Prompt update failed: ${response.statusCode}');
+
+      LoggerService.warning(
+          'Prompt 更新失败 - Prompt update failed: ${response.statusCode}');
       return false;
     } catch (e) {
       LoggerService.error('Prompt 更新异常 - Prompt update exception', error: e);
@@ -104,13 +110,15 @@ class ApiRepository extends GetxService {
   Future<bool> deletePromptFromServer(String promptId) async {
     try {
       final response = await _apiService.delete('/prompts/$promptId');
-      
+
       if (response.statusCode == 200 || response.statusCode == 204) {
-        LoggerService.info('Prompt 删除成功 - Prompt deleted successfully: $promptId');
+        LoggerService.info(
+            'Prompt 删除成功 - Prompt deleted successfully: $promptId');
         return true;
       }
-      
-      LoggerService.warning('Prompt 删除失败 - Prompt deletion failed: ${response.statusCode}');
+
+      LoggerService.warning(
+          'Prompt 删除失败 - Prompt deletion failed: ${response.statusCode}');
       return false;
     } catch (e) {
       LoggerService.error('Prompt 删除异常 - Prompt deletion exception', error: e);
@@ -119,7 +127,8 @@ class ApiRepository extends GetxService {
   }
 
   /// 搜索服务器上的 Prompts - Search Prompts on Server
-  Future<List<PromptModel>> searchPromptsOnServer(String query, {
+  Future<List<PromptModel>> searchPromptsOnServer(
+    String query, {
     List<String>? categories,
     List<String>? tags,
     int page = 1,
@@ -131,7 +140,7 @@ class ApiRepository extends GetxService {
         'page': page,
         'limit': limit,
       };
-      
+
       if (categories != null && categories.isNotEmpty) {
         queryParams['categories'] = categories.join(',');
       }
@@ -147,15 +156,16 @@ class ApiRepository extends GetxService {
       if (response.statusCode == 200) {
         final data = response.data.data as Map<String, dynamic>;
         final promptsData = data['prompts'] as List<dynamic>;
-        
+
         final prompts = promptsData
             .map((json) => PromptModel.fromJson(json as Map<String, dynamic>))
             .toList();
-            
-        LoggerService.info('搜索到 ${prompts.length} 个 Prompts - Found ${prompts.length} prompts');
+
+        LoggerService.info(
+            '搜索到 ${prompts.length} 个 Prompts - Found ${prompts.length} prompts');
         return prompts;
       }
-      
+
       LoggerService.warning('搜索失败 - Search failed: ${response.statusCode}');
       return [];
     } catch (e) {
@@ -169,7 +179,8 @@ class ApiRepository extends GetxService {
     try {
       return await _apiService.checkConnection();
     } catch (e) {
-      LoggerService.error('服务器连接检查失败 - Server connection check failed', error: e);
+      LoggerService.error('服务器连接检查失败 - Server connection check failed',
+          error: e);
       return false;
     }
   }
@@ -188,15 +199,16 @@ class ApiRepository extends GetxService {
       if (response.statusCode == 200) {
         final data = response.data.data as Map<String, dynamic>;
         final token = data['token'] as String;
-        
+
         // 设置认证令牌 - Set authentication token
         _apiService.setAuthToken(token);
-        
+
         LoggerService.info('用户认证成功 - User authentication successful');
         return true;
       }
-      
-      LoggerService.warning('用户认证失败 - User authentication failed: ${response.statusCode}');
+
+      LoggerService.warning(
+          '用户认证失败 - User authentication failed: ${response.statusCode}');
       return false;
     } catch (e) {
       LoggerService.error('用户认证异常 - User authentication exception', error: e);

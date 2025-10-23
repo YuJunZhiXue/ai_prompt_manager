@@ -130,6 +130,9 @@ class VersionState {
   List<VersionInfo> versions = [];
   List<VersionInfo> filteredVersions = [];
   List<String> selectedVersions = [];
+  
+  // Prompt ID - 当前查看的Prompt ID
+  String? promptId;
 
   // UI 状态 - UI State
   bool isLoading = false;

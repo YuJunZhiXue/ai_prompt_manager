@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 import '../models/profile_model.dart';
+import '../../core/utils/logger_util.dart';
 
 import 'package:get/get.dart';
 
@@ -55,7 +56,7 @@ class AuthService extends GetxService {
 
       return response;
     } catch (e) {
-      print('注册失败: $e');
+      LoggerUtil.error('Registration failed', tag: 'AuthService', error: e);
       rethrow;
     }
   }
@@ -74,7 +75,7 @@ class AuthService extends GetxService {
       );
       return response;
     } catch (e) {
-      print('登录失败: $e');
+      LoggerUtil.error('Login failed', tag: 'AuthService', error: e);
       rethrow;
     }
   }
@@ -84,7 +85,7 @@ class AuthService extends GetxService {
     try {
       await _client.auth.signOut();
     } catch (e) {
-      print('登出失败: $e');
+      LoggerUtil.error('Logout failed', tag: 'AuthService', error: e);
       rethrow;
     }
   }
@@ -118,7 +119,7 @@ class AuthService extends GetxService {
 
       return ProfileModel.fromJson(response);
     } catch (e) {
-      print('获取用户资料失败: $e');
+      LoggerUtil.error('Failed to get user profile', tag: 'AuthService', error: e);
       return null;
     }
   }
@@ -138,7 +139,7 @@ class AuthService extends GetxService {
 
       return true;
     } catch (e) {
-      print('更新用户资料失败: $e');
+      LoggerUtil.error('Failed to update user profile', tag: 'AuthService', error: e);
       return false;
     }
   }
@@ -168,7 +169,7 @@ class AuthService extends GetxService {
       
       return true;
     } catch (e) {
-      print('删除账户失败: $e');
+      LoggerUtil.error('Failed to delete account', tag: 'AuthService', error: e);
       return false;
     }
   }
@@ -178,7 +179,7 @@ class AuthService extends GetxService {
     try {
       await _client.auth.resetPasswordForEmail(email);
     } catch (e) {
-      print('重置密码失败: $e');
+      LoggerUtil.error('Failed to reset password', tag: 'AuthService', error: e);
       rethrow;
     }
   }
@@ -208,7 +209,7 @@ class AuthService extends GetxService {
           .from('profiles')
           .insert(profile.toJson());
     } catch (e) {
-      print('创建用户资料失败: $e');
+      LoggerUtil.error('Failed to create user profile', tag: 'AuthService', error: e);
     }
   }
 

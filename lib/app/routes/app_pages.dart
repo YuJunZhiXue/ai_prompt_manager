@@ -13,6 +13,8 @@ import '../pages/profile/profile_view.dart';
 import '../pages/profile/profile_logic.dart';
 import '../pages/version/version_view.dart';
 import '../pages/version/version_logic.dart';
+import '../pages/detail/detail_view.dart';
+import '../pages/detail/detail_logic.dart';
 
 
 part 'app_routes.dart';
@@ -60,13 +62,11 @@ class AppPages {
       page: () => const VersionView(),
       binding: VersionBinding(),
     ),
-
-    // TODO: 添加其他页面路由
-    // GetPage(
-    //   name: _Paths.detail,
-    //   page: () => const DetailView(),
-    //   binding: DetailBinding(),
-    // ),
+    GetPage(
+      name: _Paths.detail,
+      page: () => const DetailPage(),
+      binding: DetailBinding(),
+    ),
   ];
 }
 
@@ -86,11 +86,19 @@ class EditBinding extends Bindings {
   }
 }
 
-/// 版本管理页面绑定 - Version Page Binding
+/// 版本页面绑定 - Version Page Binding
 class VersionBinding extends Bindings {
   @override
   void dependencies() {
     Get.lazyPut<VersionLogic>(() => VersionLogic());
+  }
+}
+
+/// 详情页面绑定 - Detail Page Binding
+class DetailBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut<DetailLogic>(() => DetailLogic());
   }
 }
 
