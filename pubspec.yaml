@@ -38,7 +38,7 @@ dependencies:
   dio: ^5.4.0
 
   # Supabase 后端服务 - Supabase Backend Services
-  supabase_flutter: ^2.8.4
+  supabase_flutter: ^2.5.6
 
   # 文件操作 - File Operations
   path_provider: ^2.1.2

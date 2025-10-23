@@ -157,35 +157,43 @@ class DetailPage extends StatelessWidget {
         return _buildErrorState();
       }
 
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 基本信息卡片 - Basic Info Card
-            _buildBasicInfoCard(logic, state),
-            const SizedBox(height: 16),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
+          final isMobile = screenWidth < 600;
+          
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.all(isMobile ? 12 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 基本信息卡片 - Basic Info Card
+                _buildBasicInfoCard(logic, state),
+                SizedBox(height: isMobile ? 12 : 16),
 
-            // 内容卡片 - Content Card
-            _buildContentCard(logic, state),
-            const SizedBox(height: 16),
+                // 内容卡片 - Content Card
+                _buildContentCard(logic, state),
+                SizedBox(height: isMobile ? 12 : 16),
 
-            // 模板变量卡片 - Template Variables Card
-            if (state.prompt.value!.getHasTemplateVariables())
-              _buildTemplateVariablesCard(logic, state),
+                // 模板变量卡片 - Template Variables Card
+                if (state.prompt.value!.getHasTemplateVariables())
+                  _buildTemplateVariablesCard(logic, state),
 
-            if (state.prompt.value!.getHasTemplateVariables())
-              const SizedBox(height: 16),
+                if (state.prompt.value!.getHasTemplateVariables())
+                  SizedBox(height: isMobile ? 12 : 16),
 
-            // 统计信息卡片 - Statistics Card
-            _buildStatisticsCard(logic, state),
-            const SizedBox(height: 16),
+                // 统计信息卡片 - Statistics Card
+                _buildStatisticsCard(logic, state),
+                SizedBox(height: isMobile ? 12 : 16),
 
-            // 版本信息卡片 - Version Info Card
-            _buildVersionInfoCard(logic, state),
-            const SizedBox(height: 80), // 为浮动按钮留出空间
-          ],
-        ),
+                // 版本信息卡片 - Version Info Card
+                _buildVersionInfoCard(logic, state),
+                SizedBox(height: isMobile ? 60 : 80), // 为浮动按钮留出空间，移动端减少间距
+              ],
+            ),
+          );
+        },
       );
     });
   }
@@ -535,8 +543,9 @@ class DetailPage extends StatelessWidget {
                       ),
                   ],
                 ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+                trailing: Wrap(
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (variable.isRequired)
                       Container(
@@ -555,7 +564,6 @@ class DetailPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                    const SizedBox(width: 8),
                     Text(
                       variable.type,
                       style: TextStyle(
@@ -603,23 +611,31 @@ class DetailPage extends StatelessWidget {
             const SizedBox(height: 16),
 
             // 统计数据网格 - Statistics Grid
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              childAspectRatio: 3,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 12,
-              children: [
-                _buildStatItem(
-                    '字符数', '${prompt.getContentLength()}', Icons.text_fields),
-                _buildStatItem(
-                    '单词数', '${prompt.getWordCount()}', Icons.format_quote),
-                _buildStatItem('行数', '${prompt.getLineCount()}',
-                    Icons.format_list_numbered),
-                _buildStatItem(
-                    '使用次数', '${prompt.usageCount}', Icons.play_arrow),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // 根据屏幕宽度调整网格列数
+                int crossAxisCount = constraints.maxWidth > 600 ? 2 : 1;
+                double childAspectRatio = constraints.maxWidth > 600 ? 3 : 4;
+                
+                return GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: crossAxisCount,
+                  childAspectRatio: childAspectRatio,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 12,
+                  children: [
+                    _buildStatItem(
+                        '字符数', '${prompt.getContentLength()}', Icons.text_fields),
+                    _buildStatItem(
+                        '单词数', '${prompt.getWordCount()}', Icons.format_quote),
+                    _buildStatItem('行数', '${prompt.getLineCount()}',
+                        Icons.format_list_numbered),
+                    _buildStatItem(
+                        '使用次数', '${prompt.usageCount}', Icons.play_arrow),
+                  ],
+                );
+              },
             ),
           ],
         ),

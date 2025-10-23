@@ -98,25 +98,33 @@ class EditLogic extends GetxController {
       _updateWordCount();
       _extractVariables();
 
-      // 显示加载成功提示 - Show success notification
-      Get.snackbar(
-        '加载成功',
-        '已成功加载 "${prompt.title}" 的数据',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.green[100],
-        colorText: Colors.green[800],
-        duration: const Duration(seconds: 2),
-      );
+      // 延迟显示加载成功提示，避免BuildContext问题 - Delayed success notification to avoid BuildContext issues
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.context != null) {
+          Get.snackbar(
+            '加载成功',
+            '已成功加载 "${prompt.title}" 的数据',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.green[100],
+            colorText: Colors.green[800],
+            duration: const Duration(seconds: 2),
+          );
+        }
+      });
     } catch (e) {
       // 处理加载错误 - Handle loading errors
       state.error.value = '加载 Prompt 数据时发生错误：$e';
-      Get.snackbar(
-        '加载错误',
-        state.error.value,
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red[100],
-        colorText: Colors.red[800],
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.context != null) {
+          Get.snackbar(
+            '加载错误',
+            state.error.value,
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red[100],
+            colorText: Colors.red[800],
+          );
+        }
+      });
     } finally {
       // 清除加载状态 - Clear loading state
       state.isLoading.value = false;
@@ -154,36 +162,42 @@ class EditLogic extends GetxController {
         _updateWordCount();
         _extractVariables();
 
-        // 显示加载成功提示 - Show success notification
-        Get.snackbar(
-          '加载成功',
-          '已成功加载 "${prompt.title}" 的数据',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.green[100],
-          colorText: Colors.green[800],
-          duration: const Duration(seconds: 2),
-        );
+        // 延迟显示加载成功提示，避免BuildContext问题 - Delayed success notification to avoid BuildContext issues
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Get.snackbar(
+            '加载成功',
+            '已成功加载 "${prompt.title}" 的数据',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.green[100],
+            colorText: Colors.green[800],
+            duration: const Duration(seconds: 2),
+          );
+        });
       } else {
         // 如果加载失败，显示错误信息 - Show error if loading fails
         state.error.value = '无法加载 Prompt 数据，请检查文件是否存在';
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Get.snackbar(
+            '加载失败',
+            state.error.value,
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red[100],
+            colorText: Colors.red[800],
+          );
+        });
+      }
+    } catch (e) {
+      // 处理加载错误 - Handle loading errors
+      state.error.value = '加载 Prompt 数据时发生错误：$e';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         Get.snackbar(
-          '加载失败',
+          '加载错误',
           state.error.value,
           snackPosition: SnackPosition.TOP,
           backgroundColor: Colors.red[100],
           colorText: Colors.red[800],
         );
-      }
-    } catch (e) {
-      // 处理加载错误 - Handle loading errors
-      state.error.value = '加载 Prompt 数据时发生错误：$e';
-      Get.snackbar(
-        '加载错误',
-        state.error.value,
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red[100],
-        colorText: Colors.red[800],
-      );
+      });
     } finally {
       // 清除加载状态 - Clear loading state
       state.isLoading.value = false;
@@ -354,7 +368,9 @@ class EditLogic extends GetxController {
   /// 插入变量 - Insert Variable
   void insertVariable() {
     if (state.variables.isEmpty) {
-      Get.snackbar('提示', '请先添加模板变量');
+      if (Get.context != null) {
+        Get.snackbar('提示', '请先添加模板变量');
+      }
       return;
     }
 
@@ -415,42 +431,48 @@ class EditLogic extends GetxController {
   }) {
     final controllers = fields.map((field) => TextEditingController()).toList();
 
-    Get.dialog(
-      AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: fields.asMap().entries.map((entry) {
-            final index = entry.key;
-            final field = entry.value;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextField(
-                controller: controllers[index],
-                decoration: InputDecoration(
-                  labelText: field,
-                  border: const OutlineInputBorder(),
-                ),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        if (Get.context != null) {
+          Get.dialog(
+            AlertDialog(
+              title: Text(title),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: fields.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final field = entry.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: TextField(
+                      controller: controllers[index],
+                      decoration: InputDecoration(
+                        labelText: field,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
-            );
-          }).toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final values = controllers.map((c) => c.text).toList();
-              onConfirm(values);
-              Get.back();
-            },
-            child: const Text('确定'),
-          ),
-        ],
-      ),
-    );
+              actions: [
+                TextButton(
+                  onPressed: () => Get.back(),
+                  child: const Text('取消'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final values = controllers.map((c) => c.text).toList();
+                    onConfirm(values);
+                    Get.back();
+                  },
+                  child: const Text('确定'),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+    });
   }
 
   /// 处理菜单操作 - Handle Menu Actions
@@ -472,41 +494,53 @@ class EditLogic extends GetxController {
   void _exportPrompt() {
     // TODO: 实现导出功能
     // Implement export functionality
-    Get.snackbar('提示', '导出功能开发中...');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar('提示', '导出功能开发中...');
+      }
+    });
   }
 
   /// 复制 Prompt - Duplicate Prompt
   void _duplicatePrompt() {
     // TODO: 实现复制功能
     // Implement duplicate functionality
-    Get.snackbar('提示', '复制功能开发中...');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar('提示', '复制功能开发中...');
+      }
+    });
   }
 
   /// 删除 Prompt - Delete Prompt
   void _deletePrompt() {
-    Get.dialog(
-      AlertDialog(
-        title: const Text('确认删除'),
-        content: const Text('确定要删除这个 Prompt 吗？此操作不可撤销。'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              // TODO: 实现删除逻辑
-              // Implement delete logic
-              Get.back();
-              Get.back();
-              Get.snackbar('成功', 'Prompt 已删除');
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
-    );
+    if (Get.context != null) {
+      Get.dialog(
+        AlertDialog(
+          title: const Text('确认删除'),
+          content: const Text('确定要删除这个 Prompt 吗？此操作不可撤销。'),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: const Text('取消'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                // TODO: 实现删除逻辑
+                // Implement delete logic
+                Get.back();
+                Get.back();
+                if (Get.context != null) {
+                  Get.snackbar('成功', 'Prompt 已删除');
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text('删除'),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   /// 移除标签 - Remove Tag
@@ -519,36 +553,38 @@ class EditLogic extends GetxController {
   void showAddTagDialog() {
     final controller = TextEditingController();
 
-    Get.dialog(
-      AlertDialog(
-        title: const Text('添加标签'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: '标签名称',
-            border: OutlineInputBorder(),
+    if (Get.context != null) {
+      Get.dialog(
+        AlertDialog(
+          title: const Text('添加标签'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              labelText: '标签名称',
+              border: OutlineInputBorder(),
+            ),
+            autofocus: true,
           ),
-          autofocus: true,
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: const Text('取消'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final tag = controller.text.trim();
+                if (tag.isNotEmpty && !state.selectedTags.contains(tag)) {
+                  state.selectedTags.add(tag);
+                  state.hasUnsavedChanges.value = true;
+                }
+                Get.back();
+              },
+              child: const Text('添加'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final tag = controller.text.trim();
-              if (tag.isNotEmpty && !state.selectedTags.contains(tag)) {
-                state.selectedTags.add(tag);
-                state.hasUnsavedChanges.value = true;
-              }
-              Get.back();
-            },
-            child: const Text('添加'),
-          ),
-        ],
-      ),
-    );
+      );
+    }
   }
 
   /// 添加变量 - Add Variable
@@ -633,20 +669,32 @@ class EditLogic extends GetxController {
   /// 撤销操作 - Undo Operation
   void undo() {
     // TODO: 实现撤销功能
-    Get.snackbar('提示', '撤销功能开发中...');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar('提示', '撤销功能开发中...');
+      }
+    });
   }
 
   /// 重做操作 - Redo Operation
   void redo() {
     // TODO: 实现重做功能
-    Get.snackbar('提示', '重做功能开发中...');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar('提示', '重做功能开发中...');
+      }
+    });
   }
 
   /// 对比版本 - Compare Versions
   void compareVersions() {
     // TODO: 实现版本对比功能
     // Implement version comparison functionality
-    Get.snackbar('提示', '版本对比功能开发中...');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar('提示', '版本对比功能开发中...');
+      }
+    });
   }
 
   /// 显示属性面板 - Show Properties Panel (Mobile)
@@ -724,7 +772,7 @@ class EditLogic extends GetxController {
   /// 验证输入并将Prompt保存到存储
   Future<void> savePrompt() async {
     LoggerUtil.operation('SavePrompt', 'Start');
-    
+
     // 验证必填字段 - Validate required fields
     if (state.titleController.text.trim().isEmpty) {
       state.titleError.value = '标题不能为空';
@@ -734,10 +782,10 @@ class EditLogic extends GetxController {
     }
 
     if (state.descriptionController.text.trim().isEmpty) {
-       state.descriptionError.value = '描述不能为空';
-       LoggerUtil.warning('保存失败：描述为空', tag: 'EditLogic');
-       _showErrorSnackbar('请输入描述');
-       return;
+      state.descriptionError.value = '描述不能为空';
+      LoggerUtil.warning('保存失败：描述为空', tag: 'EditLogic');
+      _showErrorSnackbar('请输入描述');
+      return;
     }
 
     if (state.contentController.text.trim().isEmpty) {
@@ -766,14 +814,16 @@ class EditLogic extends GetxController {
 
         // 保存成功，返回到主页并传递保存的Prompt对象
         if (savedPrompt != null) {
-          LoggerUtil.operation('SupabaseSave', 'Success', data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
-          
+          LoggerUtil.operation('SupabaseSave', 'Success',
+              data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
+
           // 延迟显示成功提示，避免BuildContext问题
           Future.delayed(const Duration(milliseconds: 100), () {
             final actionText = state.isNewPrompt.value ? '创建' : '更新';
-            _showSuccessSnackbar('Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到云端');
+            _showSuccessSnackbar(
+                'Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到云端');
           });
-          
+
           // 返回保存的Prompt对象，确保主页面能立即显示
           // 使用延迟返回，避免SnackbarController未初始化错误
           Future.delayed(const Duration(milliseconds: 200), () {
@@ -782,22 +832,26 @@ class EditLogic extends GetxController {
           return;
         }
       } catch (supabaseError) {
-        LoggerUtil.error('Supabase保存失败', tag: 'EditLogic', error: supabaseError);
+        LoggerUtil.error('Supabase保存失败',
+            tag: 'EditLogic', error: supabaseError);
 
         // Supabase保存失败，尝试本地保存 - If Supabase fails, try local save
         try {
           LoggerUtil.debug('尝试本地保存', tag: 'EditLogic');
           savedPrompt = await _saveToStorageService();
-          
+
           if (savedPrompt != null) {
-            LoggerUtil.operation('LocalSave', 'Success', details: 'Local save completed', data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
-            
+            LoggerUtil.operation('LocalSave', 'Success',
+                details: 'Local save completed',
+                data: {'promptId': savedPrompt.id, 'title': savedPrompt.title});
+
             // 延迟显示成功提示
             Future.delayed(const Duration(milliseconds: 100), () {
               final actionText = state.isNewPrompt.value ? '创建' : '更新';
-              _showSuccessSnackbar('Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到本地');
+              _showSuccessSnackbar(
+                  'Prompt "${savedPrompt!.title}" 已成功${actionText}并保存到本地');
             });
-            
+
             // 返回保存的Prompt对象
             // 使用延迟返回，避免SnackbarController未初始化错误
             Future.delayed(const Duration(milliseconds: 200), () {
@@ -812,7 +866,7 @@ class EditLogic extends GetxController {
       }
     } catch (e) {
       LoggerUtil.error('保存过程中发生错误', tag: 'EditLogic', error: e);
-      
+
       // 延迟显示错误对话框，避免BuildContext问题
       Future.delayed(const Duration(milliseconds: 100), () {
         _showSaveErrorDialog(e);
@@ -828,7 +882,7 @@ class EditLogic extends GetxController {
   Future<PromptModel?> _saveToSupabase() async {
     try {
       LoggerUtil.debug('开始Supabase保存流程', tag: 'EditLogic');
-      
+
       // 获取当前用户ID - Get current user ID
       final currentUserId = _authService.getCurrentUserId();
       if (currentUserId == null) {
@@ -841,11 +895,13 @@ class EditLogic extends GetxController {
       if (state.promptId.value.isEmpty) {
         // 新建Prompt，生成UUID
         promptId = UuidUtil.generateWithPrefix('prompt', useTimestamp: true);
-        LoggerUtil.debug('生成新的promptId', tag: 'EditLogic', data: {'promptId': promptId});
+        LoggerUtil.debug('生成新的promptId',
+            tag: 'EditLogic', data: {'promptId': promptId});
       } else {
         // 验证现有ID
         promptId = UuidUtil.validatePromptId(state.promptId.value);
-        LoggerUtil.debug('验证现有promptId', tag: 'EditLogic', data: {'promptId': promptId});
+        LoggerUtil.debug('验证现有promptId',
+            tag: 'EditLogic', data: {'promptId': promptId});
       }
 
       // 创建 PromptModel 实例
@@ -876,13 +932,11 @@ class EditLogic extends GetxController {
         userId: currentUserId, // 设置正确的用户ID
       );
 
-      LoggerUtil.dataChange('Prompt', 'PrepareSave', 
-        id: prompt.id,
-        newValue: {
-          'title': prompt.title,
-          'userId': prompt.userId,
-          'isNew': state.isNewPrompt.value
-        });
+      LoggerUtil.dataChange('Prompt', 'PrepareSave', id: prompt.id, newValue: {
+        'title': prompt.title,
+        'userId': prompt.userId,
+        'isNew': state.isNewPrompt.value
+      });
 
       // 保存到 Supabase
       if (state.isNewPrompt.value) {
@@ -894,7 +948,8 @@ class EditLogic extends GetxController {
           state.hasUnsavedChanges.value = false;
           state.isNewPrompt.value = false;
           state.promptId.value = createdPrompt.id;
-          LoggerUtil.operation('CreatePrompt', 'Success', data: {'promptId': createdPrompt.id});
+          LoggerUtil.operation('CreatePrompt', 'Success',
+              data: {'promptId': createdPrompt.id});
           return createdPrompt;
         } else {
           throw Exception('创建Prompt失败：服务器返回空结果');
@@ -907,7 +962,8 @@ class EditLogic extends GetxController {
           // 更新状态
           state.hasUnsavedChanges.value = false;
           state.promptId.value = prompt.id;
-          LoggerUtil.operation('UpdatePrompt', 'Success', data: {'promptId': prompt.id});
+          LoggerUtil.operation('UpdatePrompt', 'Success',
+              data: {'promptId': prompt.id});
           return prompt;
         } else {
           throw Exception('更新Prompt失败：服务器操作失败');
@@ -926,7 +982,7 @@ class EditLogic extends GetxController {
     }
   }
 
-  /// 使用 StorageService 保存 - Save using StorageService (保留作为备用)
+  /// 使用 StorageService 保存到本地 - Save to local storage using StorageService
   Future<PromptModel?> _saveToStorageService() async {
     try {
       LoggerUtil.debug('开始本地保存流程', tag: 'EditLogic');
@@ -1000,165 +1056,93 @@ class EditLogic extends GetxController {
 
   /// 显示成功提示 - Show Success Snackbar
   void _showSuccessSnackbar(String message) {
-    Get.snackbar(
-      '保存成功',
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: Colors.green[100],
-      colorText: Colors.green[800],
-      duration: const Duration(seconds: 3),
-      icon: Icon(Icons.check_circle, color: Colors.green[800]),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar(
+          '保存成功',
+          message,
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.green[100],
+          colorText: Colors.green[800],
+          duration: const Duration(seconds: 3),
+          icon: Icon(Icons.check_circle, color: Colors.green[800]),
+        );
+      }
+    });
   }
 
   /// 显示错误提示 - Show Error Snackbar
   void _showErrorSnackbar(String message) {
-    Get.snackbar(
-      '验证失败',
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: Colors.orange[100],
-      colorText: Colors.orange[800],
-      duration: const Duration(seconds: 2),
-      icon: Icon(Icons.warning, color: Colors.orange[800]),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.snackbar(
+          '验证失败',
+          message,
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.orange[100],
+          colorText: Colors.orange[800],
+          duration: const Duration(seconds: 2),
+          icon: Icon(Icons.warning, color: Colors.orange[800]),
+        );
+      }
+    });
   }
 
   /// 显示保存错误对话框 - Show Save Error Dialog
   void _showSaveErrorDialog(dynamic error) {
-    Get.dialog(
-      AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.error, color: Colors.red[600]),
-            const SizedBox(width: 8),
-            const Text('保存失败'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('保存 Prompt 时发生错误：'),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                error.toString(),
-                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-              ),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.context != null) {
+        Get.dialog(
+          AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.error, color: Colors.red[600]),
+                const SizedBox(width: 8),
+                const Text('保存失败'),
+              ],
             ),
-            const SizedBox(height: 16),
-            const Text(
-              '建议：\n1. 检查网络连接\n2. 稍后重试\n3. 联系技术支持',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('保存 Prompt 时发生错误：'),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    error.toString(),
+                    style:
+                        const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  '建议：\n1. 检查网络连接\n2. 稍后重试\n3. 联系技术支持',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('确定'),
+            actions: [
+              TextButton(
+                onPressed: () => Get.back(),
+                child: const Text('确定'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Get.back();
+                  // 重试保存 - Retry save
+                  savePrompt();
+                },
+                child: const Text('重试'),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              // 重试保存 - Retry save
-              savePrompt();
-            },
-            child: const Text('重试'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 生成文件内容 - Generate File Content
-  String _generateFileContent() {
-    final format = state.selectedFormat.value;
-    final title = state.titleController.text.trim();
-    final description = state.descriptionController.text.trim();
-    final content = state.contentController.text.trim();
-    final category = state.selectedCategory.value;
-    final tags = state.selectedTags.join(', ');
-
-    switch (format) {
-      case 'md':
-        return '''# $title
-
-## 描述
-$description
-
-## 分类
-$category
-
-## 标签
-$tags
-
-## 内容
-$content
-
-## 模板变量
-${state.variables.map((v) => '- {{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
-''';
-
-      case 'txt':
-        return '''标题: $title
-描述: $description
-分类: $category
-标签: $tags
-
-内容:
-$content
-
-模板变量:
-${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
-''';
-
-      case 'doc':
-        // 简化的DOC格式（实际需要使用专门的库）
-        return '''$title
-
-描述: $description
-分类: $category
-标签: $tags
-
-$content
-
-模板变量:
-${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
-''';
-
-      case 'pdf':
-        // PDF格式需要专门的库来生成，这里返回文本内容
-        return '''$title
-
-描述: $description
-分类: $category  
-标签: $tags
-
-$content
-
-模板变量:
-${state.variables.map((v) => '{{${v.name}}}: ${v.description}${v.defaultValue.isNotEmpty ? ' (默认: ${v.defaultValue})' : ''}').join('\n')}
-''';
-
-      default:
-        return content;
-    }
-  }
-
-  /// 生成文件名 - Generate File Name
-  String _generateFileName() {
-    final title =
-        state.titleController.text.trim().replaceAll(RegExp(r'[^\w\s-]'), '');
-    final format = state.selectedFormat.value;
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-  
-    return '${title.isEmpty ? 'prompt_$timestamp' : title}.$format';
+        );
+      }
+    });
   }
 }

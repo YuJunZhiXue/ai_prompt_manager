@@ -151,14 +151,14 @@ class EditPage extends StatelessWidget {
                 // 主编辑区域
                 _buildMainEditArea(logic, state),
 
-                // 滑动属性面板
+                // 滑动属性面板 - 优化移动端响应性
                 Obx(() => AnimatedPositioned(
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeInOut,
-                      bottom: state.isPropertiesPanelExpanded.value ? 0 : -400,
+                      bottom: state.isPropertiesPanelExpanded.value ? 0 : -MediaQuery.of(context).size.height * 0.6,
                       left: 0,
                       right: 0,
-                      height: 400,
+                      height: MediaQuery.of(context).size.height * 0.6,
                       child: Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -174,41 +174,53 @@ class EditPage extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            // 拖拽手柄
-                            Container(
-                              height: 48,
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: 16),
-                                  Container(
-                                    width: 40,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade300,
-                                      borderRadius: BorderRadius.circular(2),
+                            // 拖拽手柄 - 优化触摸区域
+                            GestureDetector(
+                              onTap: () => state.isPropertiesPanelExpanded.value = false,
+                              child: Container(
+                                height: 48,
+                                width: double.infinity,
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 16),
+                                    Container(
+                                      width: 40,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
                                     ),
-                                  ),
-                                  const Spacer(),
-                                  const Text(
-                                    '属性设置',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
+                                    const Spacer(),
+                                    const Text(
+                                      '属性设置',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  const Spacer(),
-                                  IconButton(
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () => state
-                                        .isPropertiesPanelExpanded
-                                        .value = false,
-                                  ),
-                                ],
+                                    const Spacer(),
+                                    IconButton(
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () => state
+                                          .isPropertiesPanelExpanded
+                                          .value = false,
+                                      iconSize: 24,
+                                      padding: const EdgeInsets.all(12),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            // 属性面板内容
+                            // 属性面板内容 - 添加安全区域和滚动
                             Expanded(
-                              child: _buildPropertiesPanel(logic, state),
+                              child: SafeArea(
+                                top: false,
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  child: _buildPropertiesPanel(logic, state),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -460,36 +472,41 @@ class EditPage extends StatelessWidget {
                   ),
                 ),
 
-                // 第二行：移动端额外工具（可选）
+                // 第二行：移动端额外工具（可选）- 优化滚动和触摸
                 if (isMobile)
                   SizedBox(
                     height: 48,
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Row(
                         children: [
-                          const SizedBox(width: 48), // 对齐折叠按钮
-                          TextButton.icon(
-                            icon: const Icon(Icons.undo, size: 18),
-                            label: const Text('撤销'),
+                          const SizedBox(width: 40), // 对齐折叠按钮
+                          _buildMobileToolButton(
+                            icon: Icons.undo,
+                            label: '撤销',
                             onPressed: logic.undo,
                           ),
-                          TextButton.icon(
-                            icon: const Icon(Icons.redo, size: 18),
-                            label: const Text('重做'),
+                          const SizedBox(width: 8),
+                          _buildMobileToolButton(
+                            icon: Icons.redo,
+                            label: '重做',
                             onPressed: logic.redo,
                           ),
-                          TextButton.icon(
-                            icon: const Icon(Icons.format_list_bulleted,
-                                size: 18),
-                            label: const Text('列表'),
+                          const SizedBox(width: 8),
+                          _buildMobileToolButton(
+                            icon: Icons.format_list_bulleted,
+                            label: '列表',
                             onPressed: () => logic.insertFormat('- ', ''),
                           ),
-                          TextButton.icon(
-                            icon: const Icon(Icons.format_quote, size: 18),
-                            label: const Text('引用'),
+                          const SizedBox(width: 8),
+                          _buildMobileToolButton(
+                            icon: Icons.format_quote,
+                            label: '引用',
                             onPressed: () => logic.insertFormat('> ', ''),
                           ),
+                          const SizedBox(width: 8),
                         ],
                       ),
                     ),
@@ -805,45 +822,49 @@ class EditPage extends StatelessWidget {
         // 移动端显示底部工具栏 - Show bottom toolbar on mobile
         if (screenWidth <= 800) {
           return BottomAppBar(
+            height: 56, // 固定高度避免溢出
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.settings),
-                        onPressed: logic.showPropertiesPanel,
-                        tooltip: '属性',
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.code),
-                        onPressed: logic.showVariablesPanel,
-                        tooltip: '变量',
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.history),
-                        onPressed: logic.viewVersionHistory,
-                        tooltip: '版本',
-                      ),
-                      const SizedBox(width: 8),
-                      Obx(() => Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${state.wordCount.value} 字',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.settings),
+                          onPressed: logic.showPropertiesPanel,
+                          tooltip: '属性',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.code),
+                          onPressed: logic.showVariablesPanel,
+                          tooltip: '变量',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.history),
+                          onPressed: logic.viewVersionHistory,
+                          tooltip: '版本',
+                        ),
+                        const SizedBox(width: 8),
+                        Obx(() => Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            ),
-                          )),
-                    ],
+                              child: Text(
+                                '${state.wordCount.value} 字',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            )),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -862,7 +883,7 @@ class EditPage extends StatelessWidget {
     required String tooltip,
     required bool isMobile,
   }) {
-    return Container(
+    return SizedBox(
       width: isMobile ? 48 : null,
       height: isMobile ? 48 : null,
       child: IconButton(
@@ -874,6 +895,45 @@ class EditPage extends StatelessWidget {
         constraints: BoxConstraints(
           minWidth: isMobile ? 48 : 40,
           minHeight: isMobile ? 48 : 40,
+        ),
+      ),
+    );
+  }
+
+  /// 构建移动端工具按钮 - Build Mobile Tool Button
+  Widget _buildMobileToolButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: InkWell(
+        onTap: () {
+          _hapticFeedback();
+          onPressed();
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: Colors.grey.shade700),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );
