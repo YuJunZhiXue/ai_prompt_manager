@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:prompt_manager/app/core/utils/Utils.dart';
 import '../models/tag_model.dart';
 
 /// 高级搜索对话框 - Advanced Search Dialog
@@ -39,7 +42,7 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
   late TextEditingController _keywordController;
   late TextEditingController _minUsageController;
   late TextEditingController _maxUsageController;
-  
+
   String? _selectedCategory;
   String? _selectedFormat;
   Set<String> _selectedTags = {};
@@ -54,7 +57,7 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
   @override
   void initState() {
     super.initState();
-    
+
     // 初始化控制器 - Initialize controllers
     _keywordController = TextEditingController(text: widget.initialKeyword);
     _minUsageController = TextEditingController(
@@ -63,7 +66,7 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
     _maxUsageController = TextEditingController(
       text: widget.maxUsageCount?.toString(),
     );
-    
+
     // 初始化状态 - Initialize state
     _selectedCategory = widget.initialCategory;
     _selectedFormat = widget.initialFormat;
@@ -83,97 +86,80 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Container(
-        width: MediaQuery.of(context).size.width * 0.9,
-        constraints: const BoxConstraints(
-          maxWidth: 600,
-          maxHeight: 700,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 标题栏 - Title Bar
-            _buildTitleBar(),
-            
-            // 内容区域 - Content Area
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 关键词搜索 - Keyword Search
-                    _buildKeywordSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 搜索范围 - Search Scope
-                    _buildSearchScopeSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 分类和格式 - Category and Format
-                    _buildCategoryFormatSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 标签筛选 - Tag Filter
-                    _buildTagSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 日期范围 - Date Range
-                    _buildDateRangeSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 使用次数 - Usage Count
-                    _buildUsageCountSection(),
-                    const SizedBox(height: 24),
-                    
-                    // 其他选项 - Other Options
-                    _buildOtherOptionsSection(),
-                  ],
-                ),
-              ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20.0),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
+          child: Container(
+            width: MediaQuery.of(context).size.width * 0.9,
+            constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.2), // 调整为深色背景以突出白色文字
+              borderRadius: BorderRadius.circular(20.0),
+              border:
+                  Border.all(color: Colors.white.withOpacity(0.2), width: 1.5),
             ),
-            
-            // 操作按钮 - Action Buttons
-            _buildActionButtons(),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildTitleBar(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildKeywordSection(),
+                        const SizedBox(height: 24),
+                        _buildSearchScopeSection(),
+                        const SizedBox(height: 24),
+                        _buildCategoryFormatSection(),
+                        const SizedBox(height: 24),
+                        _buildTagSection(),
+                        const SizedBox(height: 24),
+                        _buildDateRangeSection(),
+                        const SizedBox(height: 24),
+                        _buildUsageCountSection(),
+                        const SizedBox(height: 24),
+                        _buildOtherOptionsSection(),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildActionButtons(),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  /// 构建标题栏 - Build Title Bar
+  /// 构建标题栏 (样式优化)
   Widget _buildTitleBar() {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
-        color: Theme.of(context).primaryColor.withOpacity(0.1),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(16),
-          topRight: Radius.circular(16),
-        ),
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.search,
-            color: Theme.of(context).primaryColor,
-            size: 24,
-          ),
+          const Icon(Icons.tune, color: Colors.white, size: 24),
           const SizedBox(width: 12),
           Text(
             '高级搜索',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).primaryColor,
-            ),
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
           ),
           const Spacer(),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close, color: Colors.white),
             tooltip: '关闭',
           ),
         ],
@@ -363,54 +349,49 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.grey[100],
+              color: Colors.white.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text('暂无可用标签'),
+            child:
+                const Text('暂无可用标签', style: TextStyle(color: Colors.white70)),
           )
         else
-          Container(
-            height: 120,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey[300]!),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                childAspectRatio: 3,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemCount: widget.availableTags.length,
-              itemBuilder: (context, index) {
-                final tag = widget.availableTags[index];
-                final isSelected = _selectedTags.contains(tag.name);
-                
-                return FilterChip(
-                  label: Text(
-                    tag.name,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isSelected ? Colors.white : tag.getColorValue(),
-                    ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: widget.availableTags.map((tag) {
+              final isSelected = _selectedTags.contains(tag.name);
+              // ✨ FIX: 调用我们新的辅助方法 _colorFromHex
+              final tagColor = Utils.colorFromHex(tag.color);
+
+              return FilterChip(
+                label: Text(tag.name),
+                selected: isSelected,
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      _selectedTags.add(tag.name);
+                    } else {
+                      _selectedTags.remove(tag.name);
+                    }
+                  });
+                },
+                // 调整样式以适应玻璃背景
+                backgroundColor: Colors.white.withOpacity(0.1),
+                selectedColor: tagColor.withOpacity(0.8),
+                labelStyle: TextStyle(
+                  color:
+                      isSelected ? Colors.white : Colors.white.withOpacity(0.8),
+                  fontWeight: FontWeight.w500,
+                ),
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color:
+                        isSelected ? tagColor : Colors.white.withOpacity(0.2),
                   ),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedTags.add(tag.name);
-                      } else {
-                        _selectedTags.remove(tag.name);
-                      }
-                    });
-                  },
-                  backgroundColor: tag.getColorValue().withOpacity(0.1),
-        selectedColor: tag.getColorValue(),
-                );
-              },
-            ),
+                ),
+              );
+            }).toList(),
           ),
       ],
     );
@@ -531,48 +512,66 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
     );
   }
 
-  /// 构建区域标题 - Build Section Title
+  // 辅助方法，用于构建表单区域的标题
   Widget _buildSectionTitle(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+        Icon(icon, size: 20, color: Colors.white.withOpacity(0.8)),
         const SizedBox(width: 8),
         Text(
           title,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
         ),
       ],
     );
   }
 
-  /// 构建操作按钮 - Build Action Buttons
+  // 仅为示例，展示如何调整其他部分的样式
+  Widget _buildActionButton(String text, VoidCallback onPressed,
+      {bool isPrimary = false}) {
+    return Expanded(
+      child: SizedBox(
+        height: 48,
+        child: isPrimary
+            ? ElevatedButton(
+                onPressed: onPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white.withOpacity(0.9),
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(text),
+              )
+            : OutlinedButton(
+                onPressed: onPressed,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withOpacity(0.5)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(text),
+              ),
+      ),
+    );
+  }
+
   Widget _buildActionButtons() {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(16),
-          bottomRight: Radius.circular(16),
-        ),
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
       ),
       child: Row(
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: _resetFilters,
-              child: const Text('重置'),
-            ),
-          ),
+          _buildActionButton('重置', _resetFilters),
           const SizedBox(width: 16),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: _applyFilters,
-              child: const Text('应用筛选'),
-            ),
-          ),
+          _buildActionButton('应用筛选', _applyFilters, isPrimary: true),
         ],
       ),
     );
@@ -589,14 +588,14 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: Theme.of(context).primaryColor,
-            ),
+                  primary: Theme.of(context).primaryColor,
+                ),
           ),
           child: child!,
         );
       },
     );
-    
+
     if (picked != null) {
       setState(() {
         _selectedDateRange = picked;
@@ -644,7 +643,7 @@ class _AdvancedSearchDialogState extends State<AdvancedSearchDialog> {
     // 验证使用次数范围 - Validate usage count range
     final minUsage = int.tryParse(_minUsageController.text);
     final maxUsage = int.tryParse(_maxUsageController.text);
-    
+
     if (minUsage != null && maxUsage != null && minUsage > maxUsage) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

@@ -1,6 +1,8 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'auth_logic.dart';
+import 'auth_state.dart';
 
 /// 认证页面视图
 class AuthView extends StatelessWidget {
@@ -8,311 +10,276 @@ class AuthView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<AuthLogic>(
-      init: AuthLogic(),
-      builder: (logic) {
-        return Scaffold(
-          backgroundColor: Colors.grey[50],
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 60),
-                  _buildHeader(logic),
-                  const SizedBox(height: 40),
-                  _buildForm(logic),
-                  const SizedBox(height: 24),
-                  _buildActionButton(logic),
-                  const SizedBox(height: 16),
-                  _buildSecondaryActions(logic),
-                  const SizedBox(height: 24),
-                  _buildSkipButton(logic),
-                ],
+    // 使用 Get.put() 来创建和注册 AuthLogic 实例
+    final logic = Get.put(AuthLogic());
+    final state = logic.state;
+
+    return Scaffold(
+      // 设置背景为透明，让底层的渐变背景可见
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          // 玻璃拟态的渐变背景
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF6A82FB), Color(0xFFFC5C7D)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
             ),
           ),
-        );
-      },
+          // 主要内容
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: _buildGlassCard(context, logic, state),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  /// 构建页面头部
-  Widget _buildHeader(AuthLogic logic) {
-    return Column(
-      children: [
-        Container(
-          width: 80,
-          height: 80,
+  /// 构建玻璃拟态卡片
+  Widget _buildGlassCard(
+      BuildContext context, AuthLogic logic, AuthState state) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24.0),
           decoration: BoxDecoration(
-            color: Colors.blue[600],
-            borderRadius: BorderRadius.circular(20),
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(24),
+            border:
+                Border.all(color: Colors.white.withOpacity(0.2), width: 1.5),
           ),
-          child: const Icon(
-            Icons.auto_awesome,
-            color: Colors.white,
-            size: 40,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'AI 提示词管理器',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[800],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          logic.state.isLoginMode ? '欢迎回来' : '创建新账户',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey[600],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(logic, state),
+              const SizedBox(height: 32),
+              _buildForm(logic, state),
+              const SizedBox(height: 24),
+              _buildActionButton(logic, state),
+              const SizedBox(height: 16),
+              _buildSecondaryActions(logic, state),
+              const SizedBox(height: 16),
+              _buildSkipButton(logic),
+            ],
           ),
         ),
-      ],
+      ),
     );
+  }
+
+  /// 构建头部
+  Widget _buildHeader(AuthLogic logic, AuthState state) {
+    return Obx(() => Column(
+          children: [
+            const Icon(Icons.auto_awesome, color: Colors.white, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              state.isLoginMode.value ? '欢迎回来' : '创建新账户',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ));
   }
 
   /// 构建表单
-  Widget _buildForm(AuthLogic logic) {
-    return Column(
-      children: [
-        // 错误信息显示
-        if (logic.state.errorMessage.isNotEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: Colors.red[50],
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red[200]!),
+  Widget _buildForm(AuthLogic logic, AuthState state) {
+    return Obx(() => Column(
+          children: [
+            // 错误信息
+            if (state.errorMessage.value.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  state.errorMessage.value,
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+            // 邮箱输入框
+            _buildTextField(
+              controller: state.emailController,
+              hint: '邮箱',
+              keyboardType: TextInputType.emailAddress,
+              prefixIcon: Icons.email_outlined,
             ),
-            child: Text(
-              logic.state.errorMessage,
-              style: TextStyle(
-                color: Colors.red[700],
-                fontSize: 14,
+            const SizedBox(height: 16),
+
+            // 注册模式下的额外字段
+            if (!state.isLoginMode.value) ...[
+              _buildTextField(
+                controller: state.usernameController,
+                hint: '用户名 (可选)',
+                prefixIcon: Icons.person_outline,
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // 密码输入框
+            _buildTextField(
+              controller: state.passwordController,
+              hint: '密码',
+              obscureText: !state.isPasswordVisible.value,
+              prefixIcon: Icons.lock_outline,
+              suffixIcon: IconButton(
+                icon: Icon(
+                  state.isPasswordVisible.value
+                      ? Icons.visibility_off
+                      : Icons.visibility,
+                  color: Colors.white70,
+                ),
+                onPressed: logic.togglePasswordVisibility,
               ),
             ),
-          ),
 
-        // 邮箱输入框
-        _buildTextField(
-          controller: logic.state.emailController,
-          label: '邮箱',
-          hint: '请输入邮箱地址',
-          keyboardType: TextInputType.emailAddress,
-          prefixIcon: Icons.email_outlined,
-        ),
-        const SizedBox(height: 16),
-
-        // 注册模式下的额外字段
-        if (!logic.state.isLoginMode) ...[
-          _buildTextField(
-            controller: logic.state.usernameController,
-            label: '用户名（可选）',
-            hint: '请输入用户名',
-            prefixIcon: Icons.person_outline,
-          ),
-          const SizedBox(height: 16),
-          _buildTextField(
-            controller: logic.state.fullNameController,
-            label: '姓名（可选）',
-            hint: '请输入姓名',
-            prefixIcon: Icons.badge_outlined,
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        // 密码输入框
-        _buildTextField(
-          controller: logic.state.passwordController,
-          label: '密码',
-          hint: '请输入密码',
-          obscureText: !logic.state.isPasswordVisible,
-          prefixIcon: Icons.lock_outline,
-          suffixIcon: IconButton(
-            icon: Icon(
-              logic.state.isPasswordVisible
-                  ? Icons.visibility_off
-                  : Icons.visibility,
-            ),
-            onPressed: logic.togglePasswordVisibility,
-          ),
-        ),
-
-        // 注册模式下的确认密码
-        if (!logic.state.isLoginMode) ...[
-          const SizedBox(height: 16),
-          _buildTextField(
-            controller: logic.state.confirmPasswordController,
-            label: '确认密码',
-            hint: '请再次输入密码',
-            obscureText: !logic.state.isConfirmPasswordVisible,
-            prefixIcon: Icons.lock_outline,
-            suffixIcon: IconButton(
-              icon: Icon(
-                logic.state.isConfirmPasswordVisible
-                    ? Icons.visibility_off
-                    : Icons.visibility,
+            // 确认密码
+            if (!state.isLoginMode.value) ...[
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: state.confirmPasswordController,
+                hint: '确认密码',
+                obscureText: !state.isConfirmPasswordVisible.value,
+                prefixIcon: Icons.lock_outline,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    state.isConfirmPasswordVisible.value
+                        ? Icons.visibility_off
+                        : Icons.visibility,
+                    color: Colors.white70,
+                  ),
+                  onPressed: logic.toggleConfirmPasswordVisibility,
+                ),
               ),
-              onPressed: logic.toggleConfirmPasswordVisibility,
-            ),
-          ),
-        ],
-      ],
-    );
+            ],
+          ],
+        ));
   }
 
-  /// 构建输入框
+  /// 构建输入框 (玻璃拟态样式)
   Widget _buildTextField({
     required TextEditingController controller,
-    required String label,
     required String hint,
     required IconData prefixIcon,
     TextInputType? keyboardType,
     bool obscureText = false,
     Widget? suffixIcon,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      obscureText: obscureText,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Colors.white70),
+        prefixIcon: Icon(prefixIcon, color: Colors.white70),
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.1),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          obscureText: obscureText,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: Icon(prefixIcon, color: Colors.grey[500]),
-            suffixIcon: suffixIcon,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.blue[600]!),
-            ),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide:
+              BorderSide(color: Colors.white.withOpacity(0.5), width: 1.5),
         ),
-      ],
-    );
-  }
-
-  /// 构建主要操作按钮
-  Widget _buildActionButton(AuthLogic logic) {
-    return SizedBox(
-      height: 50,
-      child: ElevatedButton(
-        onPressed: logic.state.isLoading
-            ? null
-            : (logic.state.isLoginMode ? logic.signIn : logic.signUp),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue[600],
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 0,
-        ),
-        child: logic.state.isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                logic.state.isLoginMode ? '登录' : '注册',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
       ),
     );
   }
 
-  /// 构建次要操作
-  Widget _buildSecondaryActions(AuthLogic logic) {
-    return Column(
-      children: [
-        // 忘记密码（仅登录模式显示）
-        if (logic.state.isLoginMode)
-          TextButton(
-            onPressed: logic.state.isLoading ? null : logic.forgotPassword,
-            child: Text(
-              '忘记密码？',
-              style: TextStyle(
-                color: Colors.blue[600],
-                fontSize: 14,
-              ),
+  /// 构建主要操作按钮
+  Widget _buildActionButton(AuthLogic logic, AuthState state) {
+    return Obx(() => SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton(
+            onPressed: state.isLoading.value
+                ? null
+                : (state.isLoginMode.value ? logic.signIn : logic.signUp),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFFFC5C7D),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
+            child: state.isLoading.value
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    state.isLoginMode.value ? '登 录' : '注 册',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
           ),
+        ));
+  }
 
-        // 切换登录/注册模式
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+  /// 构建次要操作
+  Widget _buildSecondaryActions(AuthLogic logic, AuthState state) {
+    return Obx(() => Column(
           children: [
-            Text(
-              logic.state.isLoginMode ? '还没有账户？' : '已有账户？',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 14,
+            if (state.isLoginMode.value)
+              TextButton(
+                onPressed: state.isLoading.value ? null : logic.forgotPassword,
+                child: const Text('忘记密码?',
+                    style: TextStyle(color: Colors.white70)),
               ),
-            ),
-            TextButton(
-              onPressed: logic.state.isLoading ? null : logic.toggleAuthMode,
-              child: Text(
-                logic.state.isLoginMode ? '立即注册' : '立即登录',
-                style: TextStyle(
-                  color: Colors.blue[600],
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  state.isLoginMode.value ? '还没有账户？' : '已有账户？',
+                  style: const TextStyle(color: Colors.white70),
                 ),
-              ),
+                TextButton(
+                  onPressed:
+                      state.isLoading.value ? null : logic.toggleAuthMode,
+                  child: Text(
+                    state.isLoginMode.value ? '立即注册' : '立即登录',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             ),
           ],
-        ),
-      ],
-    );
+        ));
   }
 
   /// 构建跳过按钮
   Widget _buildSkipButton(AuthLogic logic) {
     return TextButton(
-      onPressed: logic.state.isLoading ? null : logic.skipLogin,
-      child: Text(
-        '跳过登录，以游客身份使用',
+      onPressed: logic.skipLogin,
+      child: const Text(
+        '以游客身份使用',
         style: TextStyle(
-          color: Colors.grey[500],
-          fontSize: 14,
-        ),
+            color: Colors.white54, decoration: TextDecoration.underline),
       ),
     );
   }

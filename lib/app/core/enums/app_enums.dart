@@ -1,98 +1,92 @@
-/// 应用程序枚举定义文件 - Application Enums Definition File
-/// 包含应用程序中使用的所有枚举类型
-/// This file contains all enum types used throughout the application
+/// 应用程序枚举定义文件
+///
+/// 🎯 作用:
+/// 使用枚举（enum）可以让我们用有意义的名字来代替数字或字符串，
+/// 使得代码更具可读性，同时避免因硬编码字符串或数字而导致的拼写错误。
 
-/// 设备类型枚举 - Device Type Enum
-/// 用于响应式布局，区分不同设备类型
-/// Used for responsive layout to distinguish different device types
+/// 设备类型枚举 (用于响应式布局)
 enum DeviceType {
-  /// 移动设备 - Mobile device (width < 600)
+  /// 手机设备
   mobile,
 
-  /// 平板设备 - Tablet device (600 <= width < 1200)
+  /// 平板设备
   tablet,
 
-  /// 桌面设备 - Desktop device (width >= 1200)
+  /// 桌面设备
   desktop,
 }
 
-/// 排序类型枚举 - Sort Type Enum
-/// 定义Prompt列表的各种排序方式
-/// Defines various sorting methods for the Prompt list
+/// 排序类型枚举 (定义Prompt列表的各种排序方式)
 enum SortType {
-  /// 按名称排序 - Sort by name
+  /// 按名称排序
   name,
 
-  /// 按创建日期排序 - Sort by creation date
+  /// 按创建日期排序
   dateCreated,
 
-  /// 按最后使用时间排序 - Sort by last used time
+  /// 按最后使用日期排序
   lastUsed,
 
-  /// 按更新时间降序 - Sort by update time descending
+  /// 按更新时间降序（最新的在前）
   updatedDesc,
 
-  /// 按更新时间升序 - Sort by update time ascending
+  /// 按更新时间升序（最旧的在前）
   updatedAsc,
 
-  /// 按创建时间降序 - Sort by creation time descending
+  /// 按创建时间降序（最新的在前）
   createdDesc,
 
-  /// 按创建时间升序 - Sort by creation time ascending
+  /// 按创建时间升序（最旧的在前）
   createdAsc,
 
-  /// 按标题升序 - Sort by title ascending
+  /// 按标题升序 (A-Z)
   titleAsc,
 
-  /// 按标题降序 - Sort by title descending
+  /// 按标题降序 (Z-A)
   titleDesc,
 
-  /// 按大小降序 - Sort by size descending
+  /// 按文件大小降序
   sizeDesc,
 }
 
-/// 视图模式枚举 - View Mode Enum
-/// 定义Prompt列表的显示模式
-/// Defines display modes for the Prompt list
+/// 视图模式枚举 (定义Prompt列表的显示模式)
 enum ViewMode {
-  /// 列表视图 - List view (vertical layout)
+  /// 列表模式
   list,
 
-  /// 网格视图 - Grid view (card layout)
+  /// 网格模式
   grid,
 }
 
-/// 主页菜单枚举 - Home Menu Enum
-/// 定义主页的各种菜单选项
-/// Defines various menu options for the home page
+/// 主页菜单枚举 (定义主页的各种菜单选项)
 enum HomeMenu {
-  /// Prompt管理 - Prompt management
+  /// 提示词管理
   prompts,
 
-  /// 快速测试 - Quick test
+  /// 快速测试
   quickTest,
 
-  /// 测试任务 - Test tasks
+  /// 测试任务
   testTasks,
 
-  /// 分类管理 - Category management
+  /// 分类管理
   categories,
 
-  /// 标签管理 - Tag management
+  /// 标签管理
   tags,
 
-  /// LLM管理 - LLM management
+  /// 大语言模型管理
   llms,
 
-  /// 使用统计 - Usage statistics
+  /// 使用情况统计
   usage,
 
-  /// 公司管理 - Company management
+  /// 公司信息
   company,
 
-  /// 团队管理 - Team management
+  /// 团队管理
   team,
 
-  /// 社区分享 - Community sharing
+  /// 社区
   community,
 }

@@ -1,26 +1,35 @@
-/// 用户资料模型
+/// 用户资料模型 - 纯数据类
 /// 对应 Supabase 数据库中的 profiles 表
 class ProfileModel {
   /// 用户ID
-  String id = "";
+  final String id;
+
   /// 邮箱
-  String email = "";
+  final String email;
+
   /// 用户名
-  String username = "";
+  final String username;
+
   /// 全名
-  String fullName = "";
+  final String fullName;
+
   /// 头像URL
-  String avatarUrl = "";
+  final String avatarUrl;
+
   /// 个人简介
-  String bio = "";
+  final String bio;
+
   /// 网站URL
-  String websiteUrl = "";
+  final String websiteUrl;
+
   /// 位置
-  String location = "";
+  final String location;
+
   /// 创建时间
-  String createdAt = "";
+  final DateTime createdAt;
+
   /// 更新时间
-  String updatedAt = "";
+  final DateTime updatedAt;
 
   ProfileModel({
     required this.id,
@@ -31,35 +40,39 @@ class ProfileModel {
     this.bio = "",
     this.websiteUrl = "",
     this.location = "",
-    this.createdAt = "",
-    this.updatedAt = "",
+    required this.createdAt,
+    required this.updatedAt,
   });
 
-  ProfileModel.fromJson(Map<dynamic, dynamic> json) {
-    id = json["id"] ?? "";
-    email = json["email"] ?? "";
-    username = json["username"] ?? "";
-    fullName = json["full_name"] ?? "";
-    avatarUrl = json["avatar_url"] ?? "";
-    bio = json["bio"] ?? "";
-    websiteUrl = json["website_url"] ?? "";
-    location = json["location"] ?? "";
-    createdAt = json["created_at"] ?? "";
-    updatedAt = json["updated_at"] ?? "";
+  /// 从 JSON (Map) 创建 ProfileModel 实例
+  factory ProfileModel.fromJson(Map<String, dynamic> json) {
+    return ProfileModel(
+      id: json["id"] ?? "",
+      email: json["email"] ?? "",
+      username: json["username"] ?? "",
+      fullName: json["full_name"] ?? "",
+      avatarUrl: json["avatar_url"] ?? "",
+      bio: json["bio"] ?? "",
+      websiteUrl: json["website_url"] ?? "",
+      location: json["location"] ?? "",
+      createdAt: json["created_at"] ?? "",
+      updatedAt: json["updated_at"] ?? "",
+    );
   }
 
+  /// 将 ProfileModel 实例转换为 JSON (Map)
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data["id"] = id;
-    data["email"] = email;
-    data["username"] = username;
-    data["full_name"] = fullName;
-    data["avatar_url"] = avatarUrl;
-    data["bio"] = bio;
-    data["website_url"] = websiteUrl;
-    data["location"] = location;
-    data["created_at"] = createdAt;
-    data["updated_at"] = updatedAt;
-    return data;
+    return {
+      "id": id,
+      "email": email,
+      "username": username,
+      "full_name": fullName,
+      "avatar_url": avatarUrl,
+      "bio": bio,
+      "website_url": websiteUrl,
+      "location": location,
+      "created_at": createdAt,
+      "updated_at": updatedAt,
+    };
   }
 }
